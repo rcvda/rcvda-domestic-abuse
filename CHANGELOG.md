@@ -2,6 +2,11 @@
 
 All notable changes to this plugin, most recent first. Format: `## YYYY-MM-DD — vX.Y.Z — description`.
 
+## 2026-12-29 — v0.1.1 — Reference line on the bar charts
+
+- The dashed recommended/benchmark line now runs the full width of the chart (a flat level per year for MARAC, one continuous line for the refuge benchmark) and is legible across tall bars in light and dark, in place of a sloped line on a card-coloured band that cut through the bars.
+- Every year is labelled on the bar charts where there is room.
+
 ## 2026-12-29 — v0.1.0 — Initial release
 
 - The Cleveland Domestic Abuse evidence dashboard via the `[rcvda_domestic_abuse]` shortcode: headline KPI tiles (counts behind every rate), MARAC cases-per-10k (Cleveland vs North East vs England & Wales) and cases-vs-recommended-level, police-recorded DA crimes indexed to 2015-16, the Cleveland "justice gap" (recorded crimes against CPS prosecutions, with the conviction rate in tooltip), and North East refuge bed spaces against the Council of Europe benchmark.

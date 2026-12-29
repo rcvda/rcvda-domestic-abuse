@@ -61,6 +61,7 @@ function lineChart(host,opts){
   host.innerHTML="";host.appendChild(s);
 }
 
+var CLIP=0;
 /* Bars + reference line, always on ONE shared axis so the two can be compared by eye. opts: labels, bars{name,color,vals,raw?}, line{name,color,vals,fmt}, tipRow */
 function barLine(host,opts){
   var W=opts.width||720,Ht=opts.height||300,pad={l:54,r:16,t:14,b:36};
@@ -72,11 +73,20 @@ function barLine(host,opts){
   var s=el("svg",{viewBox:"0 0 "+W+" "+Ht,"class":"rda-chart",preserveAspectRatio:"xMidYMid meet",role:"img","aria-label":opts.aria||opts.title});
   var line=cvar(host,"--rda-line","#d0d7e2"),muted=cvar(host,"--rda-muted","#5a6b8c");
   for(var g=0;g<=bt;g++){var yv=nb.st*g,yy=YB(yv);s.appendChild(el("line",{x1:pad.l,y1:yy,x2:W-pad.r,y2:yy,stroke:line,"stroke-width":1}));var tl=el("text",{x:pad.l-6,y:yy+3,"text-anchor":"end","font-size":13,fill:muted});tl.textContent=Math.round(yv).toLocaleString();s.appendChild(tl);}
-  labels.forEach(function(lb,i){ if(labels.length>8 && i%2) return; var xl=el("text",{x:X(i),y:Ht-10,"text-anchor":"middle","font-size":13,fill:muted});xl.textContent=lb;s.appendChild(xl);});
+  labels.forEach(function(lb,i){ if(iw/labels.length<66 && i%2) return; var xl=el("text",{x:X(i),y:Ht-10,"text-anchor":"middle","font-size":13,fill:muted});xl.textContent=lb;s.appendChild(xl);});
   bars.vals.forEach(function(v,i){if(v==null)return;var x=X(i)-bw/2,y=YB(v);s.appendChild(el("rect",{x:x,y:y,width:bw,height:(pad.t+ih-y),fill:bars.color,rx:2}));});
-  if(ln){var d="";ln.vals.forEach(function(v,i){if(v==null)return;d+=(d?"L":"M")+X(i).toFixed(1)+" "+YB(v).toFixed(1);});
-    s.appendChild(el("path",{d:d,fill:"none",stroke:"var(--rda-card)","stroke-width":6}));
-    s.appendChild(el("path",{d:d,fill:"none",stroke:ln.color,"stroke-width":2.5,"stroke-dasharray":"7 4"}));
+  /* Reference level: edge to edge, as one flat segment per category (a level set each year) or, with line.continuous, one unbroken
+     line (a level that drifts, such as a population benchmark). Drawn in the line colour, then again in the
+     card colour clipped to the bars, so the same dashes read on the background and across a tall bar. */
+  if(ln){var sw=iw/labels.length,per=sw/Math.max(1,Math.round(sw/12)),d="",cid="rda-clip-"+(++CLIP),cp=el("clipPath",{id:cid});
+    if(ln.continuous){var pts=[];ln.vals.forEach(function(v,i){if(v!=null)pts.push([X(i),YB(v)]);});
+      d="M"+pad.l+" "+pts[0][1].toFixed(1)+pts.map(function(q){return "L"+q[0].toFixed(1)+" "+q[1].toFixed(1);}).join("")+"H"+(W-pad.r);}
+    else ln.vals.forEach(function(v,i){if(v==null)return;var y=YB(v).toFixed(1);d+="M"+(pad.l+i*sw).toFixed(2)+" "+y+"H"+(pad.l+(i+1)*sw).toFixed(2);});
+    bars.vals.forEach(function(v,i){if(v!=null)cp.appendChild(el("rect",{x:X(i)-bw/2,y:YB(v),width:bw,height:pad.t+ih-YB(v)}));});
+    s.appendChild(cp);
+    var da=(per*2/3).toFixed(3)+" "+(per/3).toFixed(3);
+    s.appendChild(el("path",{d:d,fill:"none",stroke:ln.color,"stroke-width":2.5,"stroke-dasharray":da}));
+    s.appendChild(el("path",{d:d,fill:"none",stroke:"var(--rda-card)","stroke-width":2.5,"stroke-dasharray":da,"clip-path":"url(#"+cid+")"}));
   }
   labels.forEach(function(lb,i){var hit=el("rect",{x:pad.l+i/labels.length*iw,y:pad.t,width:iw/labels.length,height:ih,fill:"transparent"});hit.style.cursor="crosshair";hit.addEventListener("mouseenter",function(e){tipShow(host,e,opts.tipRow(i));});hit.addEventListener("mousemove",tipMove);hit.addEventListener("mouseleave",tipHide);s.appendChild(hit);});
   host.innerHTML="";host.appendChild(s);
@@ -166,7 +176,7 @@ function render(host,d){
     (function(){var host2=panel(g3,"Refuge bed spaces and shortfall against benchmark","ONS / Women's Aid Routes to Support. The dashed line is the number the Council of Europe benchmark implies (one space per 10,000 population), worked out from the published shortfall.",true);
       var vy=vs.map(function(r){return r.year;});
       barLine(host2,{width:1440,height:340,labels:vy,bars:{name:"Bed spaces",color:col(host,"North East"),vals:vs.map(function(r){return r.bedspaces;})},
-        line:{name:"Benchmark",color:"var(--rda-ref)",vals:vs.map(function(r){return r.benchmark_required;})},
+        line:{name:"Benchmark",continuous:true,color:"var(--rda-ref)",vals:vs.map(function(r){return r.benchmark_required;})},
         height:280,aria:"North East refuge bed spaces and shortfall",
         tipRow:function(i){var r=vs[i];return "<b>"+esc(r.year)+"</b><br>"+commas(r.bedspaces)+" bed spaces<br>"+r.shortfall_pct+"% short of the benchmark (about "+commas(r.benchmark_required)+" spaces)";}});
       host2.parentNode.appendChild(keys([["Bed spaces","--rda-ne"],["Benchmark level","--rda-ref"]]));
