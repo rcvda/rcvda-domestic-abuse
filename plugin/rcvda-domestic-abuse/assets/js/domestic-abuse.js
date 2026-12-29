@@ -25,10 +25,15 @@ function col(host,geo){return cvar(host,SERIES_COL[geo]||"--rda-ref","#12436D");
 
 function nice(mn,mx,n){var raw=(mx-mn)/n||1,m=Math.pow(10,Math.floor(Math.log(raw)/Math.LN10)),f=raw/m,st=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*m;return{lo:Math.floor(mn/st)*st,hi:Math.ceil(mx/st)*st,st:st};}
 
+/* Charts are drawn at the width they occupy, so text is always its true size; render() redraws them when the width changes. */
+function size(host){var W=Math.round(host.clientWidth)||720;return{W:W,H:W<480?240:W>900?320:280,L:W<480?46:54};}
+/* Year labels: as many as fit, counted back from the latest so the latest is always shown. */
+function every(labels,slot){var need=Math.max.apply(null,labels.map(function(l){return String(l).length;}))*7.4+8;return Math.max(1,Math.ceil(need/slot));}
+
 /* Generic multi-series line chart.
- * opts: labels[], series:[{name,color,vals[],raw[]?}], yfmt(v), tipRow(i)->html, width,height */
+ * opts: labels[], series:[{name,color,vals[],raw[]?}], yfmt(v), tipRow(i)->html */
 function lineChart(host,opts){
-  var W=opts.width||720,Ht=opts.height||300,pad={l:54,r:34,t:14,b:36};
+  var z=size(host),W=z.W,Ht=z.H,pad={l:z.L,r:30,t:14,b:36};
   var labels=opts.labels,ser=opts.series;
   var all=[];ser.forEach(function(s){s.vals.forEach(function(v){if(v!=null)all.push(v);});});
   var mn=Math.min.apply(null,all),mx=Math.max.apply(null,all);
@@ -42,7 +47,8 @@ function lineChart(host,opts){
   for(var g=0;g<=ticks;g++){var yv=mn+(mx-mn)*g/ticks,yy=Y(yv);
     s.appendChild(el("line",{x1:pad.l,y1:yy,x2:W-pad.r,y2:yy,stroke:line,"stroke-width":1}));
     var tl=el("text",{x:pad.l-6,y:yy+3,"text-anchor":"end","font-size":13,fill:muted});tl.textContent=opts.yfmt?opts.yfmt(yv):Math.round(yv);s.appendChild(tl);}
-  labels.forEach(function(lb,i){ if(labels.length>8 && i%2) return; var xl=el("text",{x:X(i),y:Ht-10,"text-anchor":"middle","font-size":13,fill:muted});xl.textContent=lb;s.appendChild(xl);});
+  var ev=every(labels,iw/Math.max(1,labels.length-1));
+  labels.forEach(function(lb,i){ if((labels.length-1-i)%ev) return; var xl=el("text",{x:X(i),y:Ht-10,"text-anchor":"middle","font-size":13,fill:muted});xl.textContent=lb;s.appendChild(xl);});
   ser.forEach(function(se){
     var c=se.color,d="",pts=[];
     se.vals.forEach(function(v,i){if(v==null)return;var x=X(i),y=Y(v);d+=(d?"L":"M")+x.toFixed(1)+" "+y.toFixed(1);pts.push([x,y,i]);});
@@ -64,7 +70,7 @@ function lineChart(host,opts){
 var CLIP=0;
 /* Bars + reference line, always on ONE shared axis so the two can be compared by eye. opts: labels, bars{name,color,vals,raw?}, line{name,color,vals,fmt}, tipRow */
 function barLine(host,opts){
-  var W=opts.width||720,Ht=opts.height||300,pad={l:54,r:16,t:14,b:36};
+  var z=size(host),W=z.W,Ht=z.H,pad={l:z.L,r:12,t:14,b:36};
   var labels=opts.labels,bars=opts.bars,ln=opts.line;
   var nb=nice(0,Math.max.apply(null,bars.vals.concat(ln?ln.vals:[]).filter(function(v){return v!=null;})),4),bmax=nb.hi,bt=Math.round(bmax/nb.st);
   var iw=W-pad.l-pad.r,ih=Ht-pad.t-pad.b,bw=iw/labels.length*0.62;
@@ -73,7 +79,8 @@ function barLine(host,opts){
   var s=el("svg",{viewBox:"0 0 "+W+" "+Ht,"class":"rda-chart",preserveAspectRatio:"xMidYMid meet",role:"img","aria-label":opts.aria||opts.title});
   var line=cvar(host,"--rda-line","#d0d7e2"),muted=cvar(host,"--rda-muted","#5a6b8c");
   for(var g=0;g<=bt;g++){var yv=nb.st*g,yy=YB(yv);s.appendChild(el("line",{x1:pad.l,y1:yy,x2:W-pad.r,y2:yy,stroke:line,"stroke-width":1}));var tl=el("text",{x:pad.l-6,y:yy+3,"text-anchor":"end","font-size":13,fill:muted});tl.textContent=Math.round(yv).toLocaleString();s.appendChild(tl);}
-  labels.forEach(function(lb,i){ if(iw/labels.length<66 && i%2) return; var xl=el("text",{x:X(i),y:Ht-10,"text-anchor":"middle","font-size":13,fill:muted});xl.textContent=lb;s.appendChild(xl);});
+  var ev=every(labels,iw/labels.length);
+  labels.forEach(function(lb,i){ if((labels.length-1-i)%ev) return; var xl=el("text",{x:X(i),y:Ht-10,"text-anchor":"middle","font-size":13,fill:muted});xl.textContent=lb;s.appendChild(xl);});
   bars.vals.forEach(function(v,i){if(v==null)return;var x=X(i)-bw/2,y=YB(v);s.appendChild(el("rect",{x:x,y:y,width:bw,height:(pad.t+ih-y),fill:bars.color,rx:2}));});
   /* Reference level: edge to edge, as one flat segment per category (a level set each year) or, with line.continuous, one unbroken
      line (a level that drifts, such as a population benchmark). Drawn in the line colour, then again in the
@@ -175,14 +182,17 @@ function render(host,d){
     var g3=grid();
     (function(){var host2=panel(g3,"Refuge bed spaces and shortfall against benchmark","ONS / Women's Aid Routes to Support. The dashed line is the number the Council of Europe benchmark implies (one space per 10,000 population), worked out from the published shortfall.",true);
       var vy=vs.map(function(r){return r.year;});
-      barLine(host2,{width:1440,height:340,labels:vy,bars:{name:"Bed spaces",color:col(host,"North East"),vals:vs.map(function(r){return r.bedspaces;})},
+      barLine(host2,{labels:vy,bars:{name:"Bed spaces",color:col(host,"North East"),vals:vs.map(function(r){return r.bedspaces;})},
         line:{name:"Benchmark",continuous:true,color:"var(--rda-ref)",vals:vs.map(function(r){return r.benchmark_required;})},
-        height:280,aria:"North East refuge bed spaces and shortfall",
+        aria:"North East refuge bed spaces and shortfall",
         tipRow:function(i){var r=vs[i];return "<b>"+esc(r.year)+"</b><br>"+commas(r.bedspaces)+" bed spaces<br>"+r.shortfall_pct+"% short of the benchmark (about "+commas(r.benchmark_required)+" spaces)";}});
       host2.parentNode.appendChild(keys([["Bed spaces","--rda-ne"],["Benchmark level","--rda-ref"]]));
     })();
   }
   draw();
+  var last=charts.clientWidth,timer;
+  function check(){if(!charts.clientWidth||charts.clientWidth===last)return;clearTimeout(timer);timer=setTimeout(function(){last=charts.clientWidth;tipHide();charts.style.minHeight=charts.offsetHeight+"px";draw();charts.style.minHeight="";},120);}
+  if(window.ResizeObserver)new ResizeObserver(check).observe(charts);else window.addEventListener("resize",check);
 }
 
 function init(host){
