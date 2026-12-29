@@ -1,0 +1,9 @@
+# Changelog — RCVDA Domestic Abuse
+
+All notable changes to this plugin, most recent first. Format: `## YYYY-MM-DD — vX.Y.Z — description`.
+
+## 2026-12-29 — v0.1.0 — Initial release
+
+- The Cleveland Domestic Abuse evidence dashboard via the `[rcvda_domestic_abuse]` shortcode: headline KPI tiles (counts behind every rate), MARAC cases-per-10k (Cleveland vs North East vs England & Wales) and cases-vs-recommended-level, police-recorded DA crimes indexed to 2015-16, the Cleveland "justice gap" (recorded crimes against CPS prosecutions, with the conviction rate in tooltip), and North East refuge bed spaces against the Council of Europe benchmark.
+- Hand-built SVG charts, no external libraries; area colours per DESIGN.md (North East rust, neutral England & Wales), Analysis Function duo for non-area series, light and dark; theme-aware tooltips via dedicated `--rda-tip-bg`/`--rda-tip-ink` tokens; sources through a single linked registry; the recorded-crime framing note shipped with the figures.
+- Data read live from `rcvda/tees-valley-domestic-abuse` over jsDelivr `@main`, with a bundled fallback. Companion to `rcvda-da-cost`, cross-linked via `cost_url`.

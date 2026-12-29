@@ -1,0 +1,82 @@
+/* RCVDA Domestic Abuse dashboard. Consumes the rcvda-base theme tokens and follows the site's own theme switch.
+   Area colours: North East = the fixed DESIGN.md region colour (rust); England & Wales = neutral benchmark grey;
+   Cleveland (police force area) has no fixed colour in DESIGN.md, so it takes brand Medium Blue.
+   Non-area series (crimes / prosecutions) use the Analysis Function duo. Never mix the two scales in one chart. */
+.rcvda-domestic-abuse{
+  --rda-ink: var(--wp--preset--color--contrast, #0e1f40);
+  --rda-muted: var(--wp--preset--color--muted, #51607A);
+  --rda-link: var(--wp--preset--color--brand-light, #033e8c);
+  --rda-card: var(--wp--preset--color--base, #ffffff);
+  --rda-line: var(--wp--preset--color--divider, #d4deea);
+  --rda-tip-bg: #0e1f40;
+  --rda-tip-ink: #ffffff;
+  --rda-cle: #033e8c;
+  --rda-ne: #B7410E;
+  --rda-ew: #6B6B6B;
+  --rda-ref: #4D4D4D;
+  --rda-duo-a: #12436D;
+  --rda-duo-b: #F46A25;
+  font-family: inherit;
+  color: var(--rda-ink);
+}
+html[data-theme="dark"] .rcvda-domestic-abuse{
+  --rda-ink: var(--wp--preset--color--contrast, #e8eef6);
+  --rda-muted: var(--wp--preset--color--muted, #aebfd6);
+  --rda-link: var(--wp--preset--color--brand-light, #6f97c8);
+  --rda-card: var(--wp--preset--color--surface, #16284a);
+  --rda-line: var(--wp--preset--color--divider, #33496c);
+  --rda-tip-bg: #e8eef6;
+  --rda-tip-ink: #0a1322;
+  --rda-cle: #7FA9DC;
+  --rda-ne: #E8855A;
+  --rda-ew: #C8CED6;
+  --rda-ref: #C8CED6;
+  --rda-duo-a: #6BA8D9;
+  --rda-duo-b: #F5894F;
+}
+@media (prefers-color-scheme:dark){
+html:not([data-theme]) .rcvda-domestic-abuse{
+  --rda-ink: var(--wp--preset--color--contrast, #e8eef6);
+  --rda-muted: var(--wp--preset--color--muted, #aebfd6);
+  --rda-link: var(--wp--preset--color--brand-light, #6f97c8);
+  --rda-card: var(--wp--preset--color--surface, #16284a);
+  --rda-line: var(--wp--preset--color--divider, #33496c);
+  --rda-tip-bg: #e8eef6;
+  --rda-tip-ink: #0a1322;
+  --rda-cle: #7FA9DC;
+  --rda-ne: #E8855A;
+  --rda-ew: #C8CED6;
+  --rda-ref: #C8CED6;
+  --rda-duo-a: #6BA8D9;
+  --rda-duo-b: #F5894F;
+}
+}
+.rcvda-domestic-abuse .rda-h1{font-size:1.9rem;font-weight:700;margin:0 0 .15em;letter-spacing:-.01em}
+.rcvda-domestic-abuse .rda-sub{font-size:1.1rem;color:var(--rda-muted);margin:0 0 .2em}
+.rcvda-domestic-abuse .rda-geo{font-size:.85rem;color:var(--rda-muted);margin:.1em 0 1em}
+.rcvda-domestic-abuse .rda-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin:1.1em 0}
+.rcvda-domestic-abuse .rda-tile{background:var(--rda-card);border:1px solid var(--rda-line);border-radius:12px;padding:.9rem}
+.rcvda-domestic-abuse .rda-tile .rda-tv{font-size:1.8rem;font-weight:700;line-height:1.05}
+.rcvda-domestic-abuse .rda-tile .rda-tk{font-size:.8rem;font-weight:700;margin-top:.2em}
+.rcvda-domestic-abuse .rda-tile .rda-tn{font-size:.78rem;color:var(--rda-muted);margin-top:.15em}
+.rcvda-domestic-abuse .rda-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem;margin:.6em 0}
+.rcvda-domestic-abuse .rda-panel{background:var(--rda-card);border:1px solid var(--rda-line);border-radius:12px;padding:1rem}
+.rcvda-domestic-abuse .rda-panel.rda-full{grid-column:1 / -1}
+.rcvda-domestic-abuse .rda-ch{font-size:1rem;font-weight:700;margin:0 0 .1em}
+.rcvda-domestic-abuse .rda-cn{font-size:.8rem;color:var(--rda-muted);margin:0 0 .5em}
+.rcvda-domestic-abuse .rda-legend{display:flex;flex-wrap:wrap;gap:.5em 1em;margin:.4em 0 0;font-size:.82rem}
+.rcvda-domestic-abuse .rda-lg{display:inline-flex;align-items:center;gap:.35em}
+.rcvda-domestic-abuse .rda-sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.rcvda-domestic-abuse .rda-chart{width:100%;height:auto;display:block}
+.rcvda-domestic-abuse .rda-h2{font-size:1.2rem;font-weight:700;margin:1.2em 0 .2em}
+.rcvda-domestic-abuse .rda-points{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem;margin:.4em 0 .2em}
+.rcvda-domestic-abuse .rda-pt{background:var(--rda-card);border:1px solid var(--rda-line);border-radius:12px;padding:.9rem}
+.rcvda-domestic-abuse .rda-pt h4{margin:0 0 .3em;font-size:.95rem;color:var(--rda-link)}
+.rcvda-domestic-abuse .rda-pt p{margin:0;font-size:.86rem}
+.rcvda-domestic-abuse .rda-foot{margin-top:1.2em;border-top:2px solid var(--rda-line);padding-top:.8em;font-size:.82rem;color:var(--rda-muted)}
+.rcvda-domestic-abuse .rda-foot a{color:var(--rda-link)}
+.rcvda-domestic-abuse .rda-foot b{color:var(--rda-ink)}
+.rcvda-domestic-abuse .rda-xlink{display:inline-flex;align-items:center;gap:.4em;margin:.2em 0 0;font-weight:700}
+.rcvda-domestic-abuse .rda-unlinked{color:var(--rda-muted);font-style:italic}
+.rda-tip{position:fixed;z-index:9999;pointer-events:none;opacity:0;transition:opacity .08s;background:var(--rda-tip-bg,#0e1f40);color:var(--rda-tip-ink,#fff);padding:.5em .65em;border-radius:8px;font-size:.8rem;line-height:1.35;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+@media(max-width:820px){.rcvda-domestic-abuse .rda-tiles{grid-template-columns:repeat(2,1fr)}.rcvda-domestic-abuse .rda-grid,.rcvda-domestic-abuse .rda-points{grid-template-columns:1fr}}

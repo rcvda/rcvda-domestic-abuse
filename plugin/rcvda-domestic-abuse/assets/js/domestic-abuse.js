@@ -1,0 +1,185 @@
+/* RCVDA Domestic Abuse dashboard - front end. Hand-built SVG, no external libraries.
+ * Cleveland against the North East and England & Wales over time: MARAC caseload,
+ * police-recorded crime, the criminal justice response and victim-services provision.
+ * Data live from jsDelivr with a bundled fallback. Area colours per DESIGN.md; counts carried
+ * behind every rate; sources through a single registry; theme-aware tooltips. */
+(function(){
+"use strict";
+var SVGNS="http://www.w3.org/2000/svg";
+function el(t,at){var e=document.createElementNS(SVGNS,t);if(at)for(var k in at){if(k==="fill"||k==="stroke")e.style[k]=at[k];else e.setAttribute(k,at[k]);}return e;}
+function H(t,cls,html){var e=document.createElement(t);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function commas(n){return n==null?"\u2014":Number(n).toLocaleString();}
+/* Colours stay as live CSS variables, so charts follow the site theme switch without a redraw. */
+function cvar(host,n){return "var("+n+")";}
+function loadJSON(src,fb){return fetch(src,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json();}).catch(function(){return fetch(fb,{cache:"no-store"}).then(function(r){return r.json();});});}
+
+var TIP;
+function tip(host){if(!TIP)TIP=H("div","rda-tip");var root=host.closest(".rcvda-domestic-abuse");if(TIP.parentNode!==root)root.appendChild(TIP);return TIP;}
+function tipShow(host,e,html){var t=tip(host);t.innerHTML=html;t.style.opacity="1";tipMove(e);}
+function tipMove(e){if(!TIP)return;var x=e.clientX+14,y=e.clientY+14,w=TIP.offsetWidth,h=TIP.offsetHeight;if(x+w>innerWidth)x=e.clientX-w-14;if(y+h>innerHeight)y=e.clientY-h-14;TIP.style.left=x+"px";TIP.style.top=y+"px";}
+function tipHide(){if(TIP)TIP.style.opacity="0";}
+
+var SERIES_COL={"Cleveland":"--rda-cle","North East":"--rda-ne","England and Wales":"--rda-ew"};
+function col(host,geo){return cvar(host,SERIES_COL[geo]||"--rda-ref","#12436D");}
+
+function nice(mn,mx,n){var raw=(mx-mn)/n||1,m=Math.pow(10,Math.floor(Math.log(raw)/Math.LN10)),f=raw/m,st=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*m;return{lo:Math.floor(mn/st)*st,hi:Math.ceil(mx/st)*st,st:st};}
+
+/* Generic multi-series line chart.
+ * opts: labels[], series:[{name,color,vals[],raw[]?}], yfmt(v), tipRow(i)->html, width,height */
+function lineChart(host,opts){
+  var W=opts.width||720,Ht=opts.height||300,pad={l:54,r:34,t:14,b:36};
+  var labels=opts.labels,ser=opts.series;
+  var all=[];ser.forEach(function(s){s.vals.forEach(function(v){if(v!=null)all.push(v);});});
+  var mn=Math.min.apply(null,all),mx=Math.max.apply(null,all);
+  var nt=nice(0,mx,4);mn=nt.lo;mx=nt.hi;
+  var iw=W-pad.l-pad.r,ih=Ht-pad.t-pad.b;
+  function X(i){return pad.l+(labels.length<2?iw/2:i/(labels.length-1)*iw);}
+  function Y(v){return pad.t+ih-(v-mn)/(mx-mn)*ih;}
+  var s=el("svg",{viewBox:"0 0 "+W+" "+Ht,"class":"rda-chart",preserveAspectRatio:"xMidYMid meet",role:"img","aria-label":opts.aria||opts.title||"chart"});
+  var line=cvar(host,"--rda-line","#d0d7e2"),muted=cvar(host,"--rda-muted","#5a6b8c");
+  var ticks=Math.round((mx-mn)/nt.st);
+  for(var g=0;g<=ticks;g++){var yv=mn+(mx-mn)*g/ticks,yy=Y(yv);
+    s.appendChild(el("line",{x1:pad.l,y1:yy,x2:W-pad.r,y2:yy,stroke:line,"stroke-width":1}));
+    var tl=el("text",{x:pad.l-6,y:yy+3,"text-anchor":"end","font-size":13,fill:muted});tl.textContent=opts.yfmt?opts.yfmt(yv):Math.round(yv);s.appendChild(tl);}
+  labels.forEach(function(lb,i){ if(labels.length>8 && i%2) return; var xl=el("text",{x:X(i),y:Ht-10,"text-anchor":"middle","font-size":13,fill:muted});xl.textContent=lb;s.appendChild(xl);});
+  ser.forEach(function(se){
+    var c=se.color,d="",pts=[];
+    se.vals.forEach(function(v,i){if(v==null)return;var x=X(i),y=Y(v);d+=(d?"L":"M")+x.toFixed(1)+" "+y.toFixed(1);pts.push([x,y,i]);});
+    s.appendChild(el("path",{d:d,fill:"none",stroke:c,"stroke-width":se.w||2.5,"stroke-linejoin":"round","stroke-linecap":"round"}));
+    pts.forEach(function(p){s.appendChild(el("circle",{cx:p[0],cy:p[1],r:se.w?2.6:2.2,fill:c}));});
+  });
+  /* hover columns */
+  labels.forEach(function(lb,i){
+    var hit=el("rect",{x:X(i)-iw/(labels.length)/2,y:pad.t,width:iw/labels.length,height:ih,fill:"transparent"});
+    hit.style.cursor="crosshair";
+    hit.addEventListener("mouseenter",function(e){tipShow(host,e,opts.tipRow(i));});
+    hit.addEventListener("mousemove",tipMove);
+    hit.addEventListener("mouseleave",tipHide);
+    s.appendChild(hit);
+  });
+  host.innerHTML="";host.appendChild(s);
+}
+
+/* Bars + reference line, always on ONE shared axis so the two can be compared by eye. opts: labels, bars{name,color,vals,raw?}, line{name,color,vals,fmt}, tipRow */
+function barLine(host,opts){
+  var W=opts.width||720,Ht=opts.height||300,pad={l:54,r:16,t:14,b:36};
+  var labels=opts.labels,bars=opts.bars,ln=opts.line;
+  var nb=nice(0,Math.max.apply(null,bars.vals.concat(ln?ln.vals:[]).filter(function(v){return v!=null;})),4),bmax=nb.hi,bt=Math.round(bmax/nb.st);
+  var iw=W-pad.l-pad.r,ih=Ht-pad.t-pad.b,bw=iw/labels.length*0.62;
+  function X(i){return pad.l+(i+0.5)/labels.length*iw;}
+  function YB(v){return pad.t+ih-(v/bmax)*ih;}
+  var s=el("svg",{viewBox:"0 0 "+W+" "+Ht,"class":"rda-chart",preserveAspectRatio:"xMidYMid meet",role:"img","aria-label":opts.aria||opts.title});
+  var line=cvar(host,"--rda-line","#d0d7e2"),muted=cvar(host,"--rda-muted","#5a6b8c");
+  for(var g=0;g<=bt;g++){var yv=nb.st*g,yy=YB(yv);s.appendChild(el("line",{x1:pad.l,y1:yy,x2:W-pad.r,y2:yy,stroke:line,"stroke-width":1}));var tl=el("text",{x:pad.l-6,y:yy+3,"text-anchor":"end","font-size":13,fill:muted});tl.textContent=Math.round(yv).toLocaleString();s.appendChild(tl);}
+  labels.forEach(function(lb,i){ if(labels.length>8 && i%2) return; var xl=el("text",{x:X(i),y:Ht-10,"text-anchor":"middle","font-size":13,fill:muted});xl.textContent=lb;s.appendChild(xl);});
+  bars.vals.forEach(function(v,i){if(v==null)return;var x=X(i)-bw/2,y=YB(v);s.appendChild(el("rect",{x:x,y:y,width:bw,height:(pad.t+ih-y),fill:bars.color,rx:2}));});
+  if(ln){var d="";ln.vals.forEach(function(v,i){if(v==null)return;d+=(d?"L":"M")+X(i).toFixed(1)+" "+YB(v).toFixed(1);});
+    s.appendChild(el("path",{d:d,fill:"none",stroke:"var(--rda-card)","stroke-width":6}));
+    s.appendChild(el("path",{d:d,fill:"none",stroke:ln.color,"stroke-width":2.5,"stroke-dasharray":"7 4"}));
+  }
+  labels.forEach(function(lb,i){var hit=el("rect",{x:pad.l+i/labels.length*iw,y:pad.t,width:iw/labels.length,height:ih,fill:"transparent"});hit.style.cursor="crosshair";hit.addEventListener("mouseenter",function(e){tipShow(host,e,opts.tipRow(i));});hit.addEventListener("mousemove",tipMove);hit.addEventListener("mouseleave",tipHide);s.appendChild(hit);});
+  host.innerHTML="";host.appendChild(s);
+}
+
+function legend(geos,host){var w=H("div","rda-legend");geos.forEach(function(g){var it=H("span","rda-lg");it.innerHTML='<span class="rda-sw" style="background:'+col(host,g)+'"></span>'+esc(g);w.appendChild(it);});return w;}
+function keys(items){var w=H("div","rda-legend");items.forEach(function(k){var it=H("span","rda-lg");it.innerHTML='<span class="rda-sw" style="background:var('+k[1]+')"></span>'+esc(k[0]);w.appendChild(it);});return w;}
+function idx(a){var b=a[0];return a.map(function(v){return v==null||!b?null:Math.round(v/b*1000)/10;});}
+
+function srcLink(key,reg){var r=reg[key];if(!r)return esc(key);if(r.url)return '<a href="'+esc(r.url)+'" target="_blank" rel="noopener">'+esc(r.label)+'</a>';return esc(r.label)+' <span class="rda-unlinked">(no public link)</span>';}
+
+function render(host,d){
+  var reg=d.source_registry||{},geos=d.geographies;
+  host.innerHTML="";
+  var wrap=H("div");
+  var title=host.getAttribute("data-title");
+  if(title)wrap.appendChild(H("h2","rda-h1",esc(title)));
+  wrap.appendChild(H("p","rda-sub","Local evidence \u2014 Cleveland in North East and national context"));
+  if(d.area_definition)wrap.appendChild(H("p","rda-geo",esc(d.area_definition)));
+
+  var tiles=H("div","rda-tiles");
+  (d.headline_kpis||[]).forEach(function(k){var t=H("div","rda-tile");t.innerHTML='<div class="rda-tv">'+esc(k.v)+'</div><div class="rda-tk">'+esc(k.k)+'</div><div class="rda-tn">'+esc(k.n)+'</div>';tiles.appendChild(t);});
+  wrap.appendChild(tiles);
+
+  var charts=H("div");
+  wrap.appendChild(charts);
+
+  var foot=H("div","rda-foot");
+  var srcs="";for(var kk in reg)srcs+=(srcs?"; ":"")+srcLink(kk,reg);
+  var xl=host.getAttribute("data-cost-url");
+  foot.innerHTML='<p><b>Sources.</b> '+srcs+'. '+esc(d.licence||"")+'</p><p><b>Reading the figures.</b> '+esc(d.framing_note||"")+'</p>'+(xl&&d.cross_link?'<p><a class="rda-xlink" href="'+esc(xl)+'">'+esc(d.cross_link.label)+' \u2192</a></p>':(d.cross_link?'<p class="rda-xlink">'+esc(d.cross_link.label)+'</p>':''));
+  wrap.appendChild(foot);
+  host.appendChild(wrap);
+
+  function panel(parent,title,note,full){var p=H("div","rda-panel"+(full?" rda-full":""));p.appendChild(H("p","rda-ch",esc(title)));if(note)p.appendChild(H("p","rda-cn",esc(note)));var c=H("div");p.appendChild(c);parent.appendChild(p);return c;}
+  function grid(){var g=H("div","rda-grid");charts.appendChild(g);return g;}
+  function head(t){charts.appendChild(H("h3","rda-h2",esc(t)));}
+
+  function draw(){
+    charts.innerHTML="";
+    var m=d.themes.marac.series, rc=d.themes.recorded_crime.series, cj=d.themes.criminal_justice, vs=d.themes.victim_services.series["North East"];
+    var myears=m["Cleveland"].map(function(r){return r.year;});
+    var cyears=rc["Cleveland"].map(function(r){return r.year;});
+
+    head("Multi-agency risk (MARAC)");
+    var g1=grid();
+    (function(){var host2=panel(g1,"MARAC cases per 10,000 women","ONS, from SafeLives MARAC data; 2025-26 direct from SafeLives.");
+      var sers=geos.map(function(gk){return {name:gk,color:col(host,gk),w:gk==="Cleveland"?3.4:2.2,vals:m[gk].map(function(r){return r.per10k;}),raw:m[gk]};});
+      lineChart(host2,{labels:myears,series:sers,yfmt:function(v){return Math.round(v);},aria:"MARAC cases per 10,000 women by year",
+        tipRow:function(i){var h="<b>"+esc(myears[i])+"</b>";geos.forEach(function(gk){var r=m[gk][i];if(r)h+="<br>"+esc(gk)+": "+r.per10k+" per 10k ("+commas(r.cases)+" cases)";});return h;}});
+      host2.parentNode.appendChild(legend(geos,host));
+    })();
+    (function(){var host2=panel(g1,"Cleveland \u2014 cases vs recommended level","Cases discussed against SafeLives' recommended number. ONS; 2025-26 direct from SafeLives.");
+      var cle=m["Cleveland"];
+      barLine(host2,{labels:myears,bars:{name:"Cases",color:col(host,"Cleveland"),vals:cle.map(function(r){return r.cases;})},
+        line:{name:"Recommended",color:cvar(host,"--rda-ref","#8c97a8"),vals:cle.map(function(r){return r.recommended;})},
+        aria:"Cleveland MARAC cases against the recommended level",
+        tipRow:function(i){var r=cle[i];return "<b>"+esc(r.year)+"</b><br>"+commas(r.cases)+" cases vs "+commas(r.recommended)+" recommended ("+Math.round(r.cases/r.recommended*100)+"%)<br>Repeat cases: "+commas(r.repeat_n)+" ("+r.repeat_pct+"%)";}});
+      host2.parentNode.appendChild(keys([["Cases discussed","--rda-cle"],["Recommended level","--rda-ref"]]));
+    })();
+
+    head("Police-recorded crime");
+    var g2=grid();
+    (function(){var host2=panel(g2,"Recorded DA crimes \u2014 indexed, 2015-16 = 100","ONS / Home Office, by police force area. Indexed so the trends compare on one scale.");
+      var sers=geos.map(function(gk){var abs=rc[gk].map(function(r){return r.crimes;});return {name:gk,color:col(host,gk),w:gk==="Cleveland"?3.4:2.2,vals:idx(abs),raw:abs};});
+      lineChart(host2,{labels:cyears,series:sers,yfmt:function(v){return Math.round(v);},aria:"Recorded domestic abuse crimes indexed to 2015-16",
+        tipRow:function(i){var h="<b>YE Mar "+esc(cyears[i])+"</b>";sers.forEach(function(se,si){var gk=geos[si];h+="<br>"+esc(gk)+": "+se.vals[i]+" (index) \u2014 "+commas(se.raw[i])+" crimes";});return h;}});
+      host2.parentNode.appendChild(legend(geos,host));
+      host2.parentNode.appendChild(H("p","rda-cn","Recorded crime counts cases reaching and recorded by the police; it is not a measure of prevalence."));
+    })();
+    (function(){var host2=panel(g2,"Cleveland \u2014 the justice gap","Recorded DA crimes against CPS prosecutions, indexed to 2015-16 = 100.");
+      var crimes=rc["Cleveland"].map(function(r){return r.crimes;});
+      var pros=cj.prosecutions["Cleveland"].filter(function(r){return r.year>="2016";});
+      var pyears=pros.map(function(r){return r.year;}),pvals=pros.map(function(r){return r.prosecutions;});
+      var cCol="var(--rda-duo-a)",eCol="var(--rda-duo-b)";
+      lineChart(host2,{labels:cyears,series:[
+        {name:"Recorded crimes",color:cCol,w:3.4,vals:idx(crimes),raw:crimes},
+        {name:"CPS prosecutions",color:eCol,w:2.5,vals:idx(pvals),raw:pvals}
+      ],yfmt:function(v){return Math.round(v);},aria:"Cleveland recorded crimes against prosecutions",
+        tipRow:function(i){var pr=cj.prosecutions["Cleveland"].filter(function(r){return r.year===cyears[i];})[0];
+          return "<b>YE Mar "+esc(cyears[i])+"</b><br>Recorded crimes: "+commas(crimes[i])+"<br>"+(pr?"CPS prosecutions: "+commas(pr.prosecutions)+"<br>Convictions: "+commas(pr.convictions)+" ("+pr.conviction_pct+"%)":"");}});
+      var lg=H("div","rda-legend");lg.innerHTML='<span class="rda-lg"><span class="rda-sw" style="background:'+cCol+'"></span>Recorded crimes</span><span class="rda-lg"><span class="rda-sw" style="background:'+eCol+'"></span>CPS prosecutions</span>';host2.parentNode.appendChild(lg);
+    })();
+
+    head("Victim-services provision (North East)");
+    var g3=grid();
+    (function(){var host2=panel(g3,"Refuge bed spaces and shortfall against benchmark","ONS / Women's Aid Routes to Support. The dashed line is the number the Council of Europe benchmark implies (one space per 10,000 population), worked out from the published shortfall.",true);
+      var vy=vs.map(function(r){return r.year;});
+      barLine(host2,{width:1440,height:340,labels:vy,bars:{name:"Bed spaces",color:col(host,"North East"),vals:vs.map(function(r){return r.bedspaces;})},
+        line:{name:"Benchmark",color:"var(--rda-ref)",vals:vs.map(function(r){return r.benchmark_required;})},
+        height:280,aria:"North East refuge bed spaces and shortfall",
+        tipRow:function(i){var r=vs[i];return "<b>"+esc(r.year)+"</b><br>"+commas(r.bedspaces)+" bed spaces<br>"+r.shortfall_pct+"% short of the benchmark (about "+commas(r.benchmark_required)+" spaces)";}});
+      host2.parentNode.appendChild(keys([["Bed spaces","--rda-ne"],["Benchmark level","--rda-ref"]]));
+    })();
+  }
+  draw();
+}
+
+function init(host){
+  var src=host.getAttribute("data-src"),fb=host.getAttribute("data-fallback");
+  host.innerHTML='<p class="rda-cn">Loading the domestic abuse evidence\u2026</p>';
+  loadJSON(src,fb).then(function(d){render(host,d);}).catch(function(){host.innerHTML='<p class="rda-cn">The domestic abuse evidence could not be loaded.</p>';});
+}
+function boot(){var ns=document.querySelectorAll(".rcvda-domestic-abuse");for(var i=0;i<ns.length;i++){if(!ns[i].getAttribute("data-init")){ns[i].setAttribute("data-init","1");init(ns[i]);}}}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+})();

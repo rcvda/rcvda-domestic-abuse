@@ -1,0 +1,12 @@
+{
+  "title": "RCVDA Domestic Abuse — Cleveland evidence dashboard (WordPress plugin)",
+  "description": "A WordPress plugin that renders RCVDA's Cleveland Domestic Abuse evidence dashboard via the [rcvda_domestic_abuse] shortcode: multi-agency risk (MARAC), police-recorded crime, the criminal justice response and victim-services provision, Cleveland against the North East and England & Wales over time, with the counts carried behind every rate. Data read live from the companion open-data repository tees-valley-domestic-abuse. Companion to the RCVDA Domestic Abuse Cost estimate. Published by Redcar & Cleveland Voluntary Development Agency (RCVDA).",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "mit",
+  "creators": [
+    { "name": "Neal, Peter", "orcid": "0009-0005-8101-5785", "affiliation": "Redcar & Cleveland Voluntary Development Agency (RCVDA)" }
+  ],
+  "keywords": ["domestic abuse", "MARAC", "Cleveland", "Teesside", "WordPress", "dashboard", "data visualisation", "violence against women and girls", "open data"],
+  "communities": [ { "identifier": "rcvda" } ]
+}
