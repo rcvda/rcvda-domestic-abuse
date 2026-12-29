@@ -59,12 +59,17 @@ html:not([data-theme]) .rcvda-domestic-abuse{
 .rcvda-domestic-abuse .rda-tile .rda-tv{font-size:1.8rem;font-weight:700;line-height:1.05}
 .rcvda-domestic-abuse .rda-tile .rda-tk{font-size:.8rem;font-weight:700;margin-top:.2em}
 .rcvda-domestic-abuse .rda-tile .rda-tn{font-size:.78rem;color:var(--rda-muted);margin-top:.15em}
-.rcvda-domestic-abuse .rda-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.1rem;margin:.6em 0}
-.rcvda-domestic-abuse .rda-panel{background:var(--rda-card);border:1px solid var(--rda-line);border-radius:12px;padding:1rem}
+.rcvda-domestic-abuse .rda-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 1.1rem;margin:.6em 0}
+.rcvda-domestic-abuse .rda-panel{background:var(--rda-card);border:1px solid var(--rda-line);border-radius:12px;padding:1rem;display:flex;flex-direction:column}
 .rcvda-domestic-abuse .rda-panel.rda-full{grid-column:1 / -1}
 .rcvda-domestic-abuse .rda-ch{font-size:1rem;font-weight:700;margin:0 0 .1em}
 .rcvda-domestic-abuse .rda-cn{font-size:.8rem;color:var(--rda-muted);margin:0 0 .5em}
-.rcvda-domestic-abuse .rda-legend{display:flex;flex-wrap:wrap;gap:.5em 1em;margin:.4em 0 0;font-size:.82rem}
+.rcvda-domestic-abuse .rda-chart-host{margin-top:auto;min-width:0}
+.rcvda-domestic-abuse .rda-legend{display:flex;flex-wrap:wrap;align-content:flex-start;gap:.5em 1em;margin:.4em 0 0;font-size:.82rem}
+.rcvda-domestic-abuse .rda-src{font-size:11px;line-height:1.35;color:var(--rda-muted);margin:18px 0 0;border-top:1px solid var(--rda-line);padding-top:10px}
+.rcvda-domestic-abuse .rda-src a{color:inherit;text-decoration:underline;text-decoration-color:var(--rda-line);text-underline-offset:2px}
+.rcvda-domestic-abuse .rda-src a:hover{text-decoration-color:currentColor}
+@supports (grid-template-rows:subgrid){.rcvda-domestic-abuse .rda-panel{display:grid;grid-template-columns:minmax(0,1fr);grid-row:span 5;grid-template-rows:subgrid;row-gap:0}.rcvda-domestic-abuse .rda-chart-host{margin-top:0}}
 .rcvda-domestic-abuse .rda-lg{display:inline-flex;align-items:center;gap:.35em}
 .rcvda-domestic-abuse .rda-sw{width:12px;height:12px;border-radius:3px;display:inline-block}
 .rcvda-domestic-abuse .rda-chart{width:100%;height:auto;display:block}
@@ -80,3 +85,4 @@ html:not([data-theme]) .rcvda-domestic-abuse{
 .rcvda-domestic-abuse .rda-unlinked{color:var(--rda-muted);font-style:italic}
 .rda-tip{position:fixed;z-index:9999;pointer-events:none;opacity:0;transition:opacity .08s;background:var(--rda-tip-bg,#0e1f40);color:var(--rda-tip-ink,#fff);padding:.5em .65em;border-radius:8px;font-size:.8rem;line-height:1.35;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 @media(max-width:820px){.rcvda-domestic-abuse .rda-tiles{grid-template-columns:repeat(2,1fr)}.rcvda-domestic-abuse .rda-grid,.rcvda-domestic-abuse .rda-points{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.rcvda-domestic-abuse .rda-panel+.rda-panel{margin-top:1.1rem}}

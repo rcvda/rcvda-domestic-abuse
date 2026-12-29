@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       RCVDA Domestic Abuse
  * Description:       The Cleveland Domestic Abuse evidence dashboard — multi-agency risk (MARAC), police-recorded crime, the criminal justice response and victim-services provision, Cleveland against the North East and England & Wales, over time, via the [rcvda_domestic_abuse] shortcode. Read live from the public open-data repo over the jsDelivr CDN, with automatic fallback to a bundled copy. Data lives in rcvda/tees-valley-domestic-abuse. Companion to rcvda-da-cost (the economic-cost estimate).
- * Version:           0.1.2
+ * Version:           0.1.3
  * Author:            RCVDA
  * License:           MIT
  * Text Domain:       rcvda-domestic-abuse
@@ -13,7 +13,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'RCVDA_DA_VER', '0.1.2' );
+define( 'RCVDA_DA_VER', '0.1.3' );
 define( 'RCVDA_DA_URL', plugin_dir_url( __FILE__ ) );
 define( 'RCVDA_DA_DIR', plugin_dir_path( __FILE__ ) );
 

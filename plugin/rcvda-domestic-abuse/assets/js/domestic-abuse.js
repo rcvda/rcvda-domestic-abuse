@@ -122,13 +122,17 @@ function render(host,d){
   wrap.appendChild(charts);
 
   var foot=H("div","rda-foot");
-  var srcs="";for(var kk in reg)srcs+=(srcs?"; ":"")+srcLink(kk,reg);
   var xl=host.getAttribute("data-cost-url");
-  foot.innerHTML='<p><b>Sources.</b> '+srcs+'. '+esc(d.licence||"")+'</p><p><b>Reading the figures.</b> '+esc(d.framing_note||"")+'</p>'+(xl&&d.cross_link?'<p><a class="rda-xlink" href="'+esc(xl)+'">'+esc(d.cross_link.label)+' \u2192</a></p>':(d.cross_link?'<p class="rda-xlink">'+esc(d.cross_link.label)+'</p>':''));
+  foot.innerHTML='<p><b>Licence.</b> '+esc(d.licence||"")+'</p><p><b>Reading the figures.</b> '+esc(d.framing_note||"")+'</p>'+(xl&&d.cross_link?'<p><a class="rda-xlink" href="'+esc(xl)+'">'+esc(d.cross_link.label)+' \u2192</a></p>':(d.cross_link?'<p class="rda-xlink">'+esc(d.cross_link.label)+'</p>':''));
   wrap.appendChild(foot);
   host.appendChild(wrap);
 
-  function panel(parent,title,note,full){var p=H("div","rda-panel"+(full?" rda-full":""));p.appendChild(H("p","rda-ch",esc(title)));if(note)p.appendChild(H("p","rda-cn",esc(note)));var c=H("div");p.appendChild(c);parent.appendChild(p);return c;}
+  /* House card: title, description, chart, key, "Source:" line. The five parts are the five subgrid tracks shared by the
+     row, so charts and source lines sit level across it (WEB-PLATFORM.md, Data dashboards - display rules). */
+  function panel(parent,title,note,key,src,full){var p=H("div","rda-panel"+(full?" rda-full":""));p.appendChild(H("p","rda-ch",esc(title)));p.appendChild(H("p","rda-cn",esc(note)));var c=H("div","rda-chart-host");p.appendChild(c);p.appendChild(key);p.appendChild(H("p","rda-src","Source: "+src+"."));parent.appendChild(p);return c;}
+  /* MARAC citation, built from the source recorded against each year in the data. */
+  function maracSrc(rows){var out=[];rows.forEach(function(r){var l=out[out.length-1];if(l&&l.k===r.source)l.b=r.year;else out.push({k:r.source,a:r.year,b:r.year});});
+    return out.map(function(o){return srcLink(o.k,reg)+" ("+(o.a===o.b?o.a:o.a+" to "+o.b)+")";}).join("; ")+". ONS figures are from SafeLives MARAC data";}
   function grid(){var g=H("div","rda-grid");charts.appendChild(g);return g;}
   function head(t){charts.appendChild(H("h3","rda-h2",esc(t)));}
 
@@ -140,31 +144,27 @@ function render(host,d){
 
     head("Multi-agency risk (MARAC)");
     var g1=grid();
-    (function(){var host2=panel(g1,"MARAC cases per 10,000 women","ONS, from SafeLives MARAC data; 2025-26 direct from SafeLives.");
+    (function(){var host2=panel(g1,"MARAC cases per 10,000 women","Cases discussed for every 10,000 adult women: Cleveland against the North East and England & Wales.",legend(geos,host),maracSrc(m["Cleveland"]));
       var sers=geos.map(function(gk){return {name:gk,color:col(host,gk),w:gk==="Cleveland"?3.4:2.2,vals:m[gk].map(function(r){return r.per10k;}),raw:m[gk]};});
       lineChart(host2,{labels:myears,series:sers,yfmt:function(v){return Math.round(v);},aria:"MARAC cases per 10,000 women by year",
         tipRow:function(i){var h="<b>"+esc(myears[i])+"</b>";geos.forEach(function(gk){var r=m[gk][i];if(r)h+="<br>"+esc(gk)+": "+r.per10k+" per 10k ("+commas(r.cases)+" cases)";});return h;}});
-      host2.parentNode.appendChild(legend(geos,host));
     })();
-    (function(){var host2=panel(g1,"Cleveland \u2014 cases vs recommended level","Cases discussed against SafeLives' recommended number. ONS; 2025-26 direct from SafeLives.");
+    (function(){var host2=panel(g1,"Cleveland \u2014 cases vs recommended level","Cases discussed each year against SafeLives' recommended number for the area.",keys([["Cases discussed","--rda-cle"],["Recommended level","--rda-ref"]]),maracSrc(m["Cleveland"]));
       var cle=m["Cleveland"];
       barLine(host2,{labels:myears,bars:{name:"Cases",color:col(host,"Cleveland"),vals:cle.map(function(r){return r.cases;})},
         line:{name:"Recommended",color:cvar(host,"--rda-ref","#8c97a8"),vals:cle.map(function(r){return r.recommended;})},
         aria:"Cleveland MARAC cases against the recommended level",
         tipRow:function(i){var r=cle[i];return "<b>"+esc(r.year)+"</b><br>"+commas(r.cases)+" cases vs "+commas(r.recommended)+" recommended ("+Math.round(r.cases/r.recommended*100)+"%)<br>Repeat cases: "+commas(r.repeat_n)+" ("+r.repeat_pct+"%)";}});
-      host2.parentNode.appendChild(keys([["Cases discussed","--rda-cle"],["Recommended level","--rda-ref"]]));
     })();
 
     head("Police-recorded crime");
     var g2=grid();
-    (function(){var host2=panel(g2,"Recorded DA crimes \u2014 indexed, 2015-16 = 100","ONS / Home Office, by police force area. Indexed so the trends compare on one scale.");
+    (function(){var host2=panel(g2,"Recorded DA crimes \u2014 indexed, 2015-16 = 100","Indexed so the trends compare on one scale. Counts cases reaching and recorded by the police; it is not a measure of prevalence.",legend(geos,host),srcLink("ons_prevalence",reg)+", from Home Office police recorded crime");
       var sers=geos.map(function(gk){var abs=rc[gk].map(function(r){return r.crimes;});return {name:gk,color:col(host,gk),w:gk==="Cleveland"?3.4:2.2,vals:idx(abs),raw:abs};});
       lineChart(host2,{labels:cyears,series:sers,yfmt:function(v){return Math.round(v);},aria:"Recorded domestic abuse crimes indexed to 2015-16",
         tipRow:function(i){var h="<b>YE Mar "+esc(cyears[i])+"</b>";sers.forEach(function(se,si){var gk=geos[si];h+="<br>"+esc(gk)+": "+se.vals[i]+" (index) \u2014 "+commas(se.raw[i])+" crimes";});return h;}});
-      host2.parentNode.appendChild(legend(geos,host));
-      host2.parentNode.appendChild(H("p","rda-cn","Recorded crime counts cases reaching and recorded by the police; it is not a measure of prevalence."));
     })();
-    (function(){var host2=panel(g2,"Cleveland \u2014 the justice gap","Recorded DA crimes against CPS prosecutions, indexed to 2015-16 = 100.");
+    (function(){var host2=panel(g2,"Cleveland \u2014 the justice gap","Recorded DA crimes against CPS prosecutions, indexed to 2015-16 = 100.",keys([["Recorded crimes","--rda-duo-a"],["CPS prosecutions","--rda-duo-b"]]),srcLink("ons_prevalence",reg)+"; "+srcLink("ons_cjs",reg)+", from Crown Prosecution Service data");
       var crimes=rc["Cleveland"].map(function(r){return r.crimes;});
       var pros=cj.prosecutions["Cleveland"].filter(function(r){return r.year>="2016";});
       var pyears=pros.map(function(r){return r.year;}),pvals=pros.map(function(r){return r.prosecutions;});
@@ -175,18 +175,16 @@ function render(host,d){
       ],yfmt:function(v){return Math.round(v);},aria:"Cleveland recorded crimes against prosecutions",
         tipRow:function(i){var pr=cj.prosecutions["Cleveland"].filter(function(r){return r.year===cyears[i];})[0];
           return "<b>YE Mar "+esc(cyears[i])+"</b><br>Recorded crimes: "+commas(crimes[i])+"<br>"+(pr?"CPS prosecutions: "+commas(pr.prosecutions)+"<br>Convictions: "+commas(pr.convictions)+" ("+pr.conviction_pct+"%)":"");}});
-      var lg=H("div","rda-legend");lg.innerHTML='<span class="rda-lg"><span class="rda-sw" style="background:'+cCol+'"></span>Recorded crimes</span><span class="rda-lg"><span class="rda-sw" style="background:'+eCol+'"></span>CPS prosecutions</span>';host2.parentNode.appendChild(lg);
     })();
 
     head("Victim-services provision (North East)");
     var g3=grid();
-    (function(){var host2=panel(g3,"Refuge bed spaces and shortfall against benchmark","ONS / Women's Aid Routes to Support. The dashed line is the number the Council of Europe benchmark implies (one space per 10,000 population), worked out from the published shortfall.",true);
+    (function(){var host2=panel(g3,"Refuge bed spaces and shortfall against benchmark","The dashed line is the number the Council of Europe benchmark implies (one space per 10,000 population), worked out from the published shortfall.",keys([["Bed spaces","--rda-ne"],["Benchmark level","--rda-ref"]]),srcLink("ons_victim_services",reg)+", from Women's Aid Routes to Support",true);
       var vy=vs.map(function(r){return r.year;});
       barLine(host2,{labels:vy,bars:{name:"Bed spaces",color:col(host,"North East"),vals:vs.map(function(r){return r.bedspaces;})},
         line:{name:"Benchmark",continuous:true,color:"var(--rda-ref)",vals:vs.map(function(r){return r.benchmark_required;})},
         aria:"North East refuge bed spaces and shortfall",
         tipRow:function(i){var r=vs[i];return "<b>"+esc(r.year)+"</b><br>"+commas(r.bedspaces)+" bed spaces<br>"+r.shortfall_pct+"% short of the benchmark (about "+commas(r.benchmark_required)+" spaces)";}});
-      host2.parentNode.appendChild(keys([["Bed spaces","--rda-ne"],["Benchmark level","--rda-ref"]]));
     })();
   }
   draw();

@@ -2,6 +2,11 @@
 
 All notable changes to this plugin, most recent first. Format: `## YYYY-MM-DD — vX.Y.Z — description`.
 
+## 2026-12-29 — v0.1.3 — House card layout
+
+- Every chart card carries its own linked "Source:" line under a rule, through the single source registry, as on the other dashboards.
+- Charts, keys and source lines sit level across each row (CSS subgrid, with a flex fallback), per WEB-PLATFORM.md *Data dashboards — display rules*.
+
 ## 2026-12-29 — v0.1.2 — Readable charts at every width
 
 - Charts are drawn at the width they occupy and redrawn when it changes, so axis text stays 13px on phones and desktop instead of shrinking with the chart.
