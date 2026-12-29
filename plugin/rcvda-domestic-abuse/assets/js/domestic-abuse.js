@@ -130,6 +130,9 @@ function gloss(root,list,seen){if(!list||!list.length||!root)return;
 
 function srcLink(key,reg){var r=reg[key];if(!r)return esc(key);if(r.url)return '<a href="'+esc(r.url)+'" target="_blank" rel="noopener">'+esc(r.label)+'</a>';return esc(r.label)+' <span class="rda-unlinked">(no public link)</span>';}
 
+/* The body that collects the data, linked through the source registry (plain text only if the feed lacks it). */
+function credit(key,text,reg){var r=reg[key];return r&&r.url?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener">'+esc(text)+'</a>':esc(text);}
+
 function render(host,d,terms){
   var reg=d.source_registry||{},geos=d.geographies;
   host.innerHTML="";
@@ -155,9 +158,13 @@ function render(host,d,terms){
   /* House card: title, description, chart, key, "Source:" line. The five parts are the five subgrid tracks shared by the
      row, so charts and source lines sit level across it (WEB-PLATFORM.md, Data dashboards - display rules). */
   function panel(parent,title,note,key,src,full){var p=H("div","rda-panel"+(full?" rda-full":""));p.appendChild(H("p","rda-ch",esc(title)));p.appendChild(H("p","rda-cn",esc(note)));var c=H("div","rda-chart-host");p.appendChild(c);p.appendChild(key);p.appendChild(H("p","rda-src","Source: "+src+"."));parent.appendChild(p);return c;}
-  /* MARAC citation, built from the source recorded against each year in the data. */
+  /* Source lines name the body that collects the data first, then where it is published. */
+  function pub(origin,text,ons){return credit(origin,text,reg)+", published in "+srcLink(ons,reg);}
+  /* MARAC: SafeLives collects; the publishing table for each run of years comes from the source recorded in the data. */
   function maracSrc(rows){var out=[];rows.forEach(function(r){var l=out[out.length-1];if(l&&l.k===r.source)l.b=r.year;else out.push({k:r.source,a:r.year,b:r.year});});
-    return out.map(function(o){return srcLink(o.k,reg)+" ("+(o.a===o.b?o.a:o.a+" to "+o.b)+")";}).join("; ")+". ONS figures are from SafeLives MARAC data";}
+    var yrs=function(o){return " ("+(o.a===o.b?o.a:o.a+" to "+o.b)+")";};
+    return credit("safelives_marac","SafeLives MARAC data",reg)+", published in "+out.filter(function(o){return o.k!=="safelives_marac";}).map(function(o){return srcLink(o.k,reg)+yrs(o);}).join(" and ")+
+      out.filter(function(o){return o.k==="safelives_marac";}).map(function(o){return "; direct from SafeLives"+yrs(o);}).join("");}
   function grid(){var g=H("div","rda-grid");charts.appendChild(g);return g;}
   function head(t){charts.appendChild(H("h3","rda-h2",esc(t)));}
 
@@ -184,12 +191,12 @@ function render(host,d,terms){
 
     head("Police-recorded crime");
     var g2=grid();
-    (function(){var host2=panel(g2,"Recorded DA crimes \u2014 indexed, 2015-16 = 100","Indexed so the trends compare on one scale. Counts cases reaching and recorded by the police; it is not a measure of prevalence.",legend(geos,host),srcLink("ons_prevalence",reg)+", from Home Office police recorded crime");
+    (function(){var host2=panel(g2,"Recorded DA crimes \u2014 indexed, 2015-16 = 100","Indexed so the trends compare on one scale. Counts cases reaching and recorded by the police; it is not a measure of prevalence.",legend(geos,host),pub("home_office_prc","Home Office police recorded crime","ons_prevalence"));
       var sers=geos.map(function(gk){var abs=rc[gk].map(function(r){return r.crimes;});return {name:gk,color:col(host,gk),w:gk==="Cleveland"?3.4:2.2,vals:idx(abs),raw:abs};});
       lineChart(host2,{labels:cyears,series:sers,yfmt:function(v){return Math.round(v);},aria:"Recorded domestic abuse crimes indexed to 2015-16",
         tipRow:function(i){var h="<b>YE Mar "+esc(cyears[i])+"</b>";sers.forEach(function(se,si){var gk=geos[si];h+="<br>"+esc(gk)+": "+se.vals[i]+" (index) \u2014 "+commas(se.raw[i])+" crimes";});return h;}});
     })();
-    (function(){var host2=panel(g2,"Cleveland \u2014 the justice gap","Recorded DA crimes against CPS prosecutions, indexed to 2015-16 = 100.",keys([["Recorded crimes","--rda-duo-a"],["CPS prosecutions","--rda-duo-b"]]),srcLink("ons_prevalence",reg)+"; "+srcLink("ons_cjs",reg)+", from Crown Prosecution Service data");
+    (function(){var host2=panel(g2,"Cleveland \u2014 the justice gap","Recorded DA crimes against CPS prosecutions, indexed to 2015-16 = 100.",keys([["Recorded crimes","--rda-duo-a"],["CPS prosecutions","--rda-duo-b"]]),pub("home_office_prc","Home Office police recorded crime","ons_prevalence")+"; "+pub("cps_quarterly","Crown Prosecution Service data","ons_cjs"));
       var crimes=rc["Cleveland"].map(function(r){return r.crimes;});
       var pros=cj.prosecutions["Cleveland"].filter(function(r){return r.year>="2016";});
       var pyears=pros.map(function(r){return r.year;}),pvals=pros.map(function(r){return r.prosecutions;});
@@ -204,7 +211,7 @@ function render(host,d,terms){
 
     head("Victim-services provision (North East)");
     var g3=grid();
-    (function(){var host2=panel(g3,"Refuge bed spaces and shortfall against benchmark","The dashed line is the number the Council of Europe benchmark implies (one space per 10,000 population), worked out from the published shortfall.",keys([["Bed spaces","--rda-ne"],["Benchmark level","--rda-ref"]]),srcLink("ons_victim_services",reg)+", from Women's Aid Routes to Support",true);
+    (function(){var host2=panel(g3,"Refuge bed spaces and shortfall against benchmark","Places for a woman, or a woman and her children, in refuges for women, whether or not the council funds them. Counted each May. The dashed line is the Council of Europe benchmark of one space per 10,000 people, worked out from the published shortfall.",keys([["Bed spaces","--rda-ne"],["Benchmark level","--rda-ref"]]),pub("womens_aid_routes","Women's Aid Routes to Support","ons_victim_services"),true);
       var vy=vs.map(function(r){return r.year;});
       barLine(host2,{labels:vy,bars:{name:"Bed spaces",color:col(host,"North East"),vals:vs.map(function(r){return r.bedspaces;})},
         line:{name:"Benchmark",continuous:true,color:"var(--rda-ref)",vals:vs.map(function(r){return r.benchmark_required;})},

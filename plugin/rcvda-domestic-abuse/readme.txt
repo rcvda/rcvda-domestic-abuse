@@ -2,7 +2,7 @@
 Contributors: RCVDA
 Requires at least: 6.0
 Tested up to: 6.6
-Stable tag: 0.1.4
+Stable tag: 0.1.5
 License: MIT
 
 The Cleveland Domestic Abuse evidence dashboard — MARAC caseload, police-recorded crime, the criminal justice response and victim-services provision, Cleveland against the North East and England & Wales, over time.
