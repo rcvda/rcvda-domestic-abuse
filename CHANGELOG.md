@@ -2,6 +2,10 @@
 
 All notable changes to this plugin, most recent first. Format: `## YYYY-MM-DD — vX.Y.Z — description`.
 
+## 2026-12-29 — v0.1.4 — Glossary rollovers
+
+- The first mention of domestic abuse (DA), MARAC, SafeLives, Cleveland and CSEW carries a rollover with its definition and source, read from the shared `rcvda-glossary` feed (`clr.da` lens) with a bundled fallback. Works by mouse, keyboard and touch.
+
 ## 2026-12-29 — v0.1.3 — House card layout
 
 - Every chart card carries its own linked "Source:" line under a rule, through the single source registry, as on the other dashboards.

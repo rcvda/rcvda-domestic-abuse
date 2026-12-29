@@ -103,9 +103,34 @@ function legend(geos,host){var w=H("div","rda-legend");geos.forEach(function(g){
 function keys(items){var w=H("div","rda-legend");items.forEach(function(k){var it=H("span","rda-lg");it.innerHTML='<span class="rda-sw" style="background:var('+k[1]+')"></span>'+esc(k[0]);w.appendChild(it);});return w;}
 function idx(a){var b=a[0];return a.map(function(v){return v==null||!b?null:Math.round(v/b*1000)/10;});}
 
+/* Glossary rollovers from the shared rcvda-glossary feed (clr.da lens): the first mention of each wired term only.
+   Definitions are never written here. Links, sources, keys, charts and the masthead are skipped. */
+var GLOSS_WIRE=["domestic-abuse","marac","safelives","cleveland","csew"],glN=0;
+function glossIndex(g){var by={},list=[];((g&&g.entries)||[]).forEach(function(e){by[e.id]=e;});
+  GLOSS_WIRE.forEach(function(id){var e=by[id];if(!e||e.autolink===false)return;var ex=(e.autolink_exclude||[]).map(function(x){return String(x).toLowerCase();});
+    [e.term].concat(e.aliases||[]).forEach(function(a){if(!a||ex.indexOf(String(a).toLowerCase())>-1)return;
+      list.push({e:e,len:a.length,re:new RegExp("\\b"+String(a).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b",/^[A-Z]{2,}$/.test(a)?"":"i")});});});
+  return list.sort(function(a,b){return b.len-a.len;});}
+function glChip(e,label){var id="rda-gl-"+(++glN),s=H("span","rda-gl",esc(label)),name=e.full_term||e.term;
+  if(e.abbr&&e.abbr!==name)name+=" ("+e.abbr+")";
+  s.tabIndex=0;s.setAttribute("aria-describedby",id);
+  var pop=H("span","rda-gl-pop",'<b>'+esc(name)+'</b>'+esc(e.definition)+(e.source?'<span class="rda-gl-src">Source: '+(e.source_url?'<a href="'+esc(e.source_url)+'" target="_blank" rel="noopener">'+esc(e.source)+'</a>':esc(e.source))+'</span>':""));
+  pop.id=id;pop.setAttribute("role","tooltip");s.appendChild(pop);
+  function place(){pop.style.left="0px";var b=pop.getBoundingClientRect(),vw=document.documentElement.clientWidth;if(b.right>vw-8)pop.style.left=Math.max(vw-8-b.right,8-b.left)+"px";}
+  s.addEventListener("mouseenter",place);s.addEventListener("focusin",place);
+  s.addEventListener("keydown",function(ev){if(ev.key==="Escape")s.blur();});
+  return s;}
+function gloss(root,list,seen){if(!list||!list.length||!root)return;
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),nodes=[],t;
+  while((t=w.nextNode())){if(t.nodeValue.trim()&&!t.parentNode.closest("a,svg,.rda-h1,.rda-src,.rda-legend,.rda-gl"))nodes.push(t);}
+  nodes.forEach(function(node){for(;;){var best=null;
+    list.forEach(function(it){if(seen[it.e.id])return;var m=it.re.exec(node.nodeValue);if(m&&(!best||m.index<best.i||(m.index===best.i&&m[0].length>best.x.length)))best={i:m.index,x:m[0],e:it.e};});
+    if(!best)return;seen[best.e.id]=1;
+    var rest=node.splitText(best.i);rest.nodeValue=rest.nodeValue.slice(best.x.length);node.parentNode.insertBefore(glChip(best.e,best.x),rest);node=rest;}});}
+
 function srcLink(key,reg){var r=reg[key];if(!r)return esc(key);if(r.url)return '<a href="'+esc(r.url)+'" target="_blank" rel="noopener">'+esc(r.label)+'</a>';return esc(r.label)+' <span class="rda-unlinked">(no public link)</span>';}
 
-function render(host,d){
+function render(host,d,terms){
   var reg=d.source_registry||{},geos=d.geographies;
   host.innerHTML="";
   var wrap=H("div");
@@ -187,16 +212,21 @@ function render(host,d){
         tipRow:function(i){var r=vs[i];return "<b>"+esc(r.year)+"</b><br>"+commas(r.bedspaces)+" bed spaces<br>"+r.shortfall_pct+"% short of the benchmark (about "+commas(r.benchmark_required)+" spaces)";}});
     })();
   }
-  draw();
+  /* Page order decides which mention is first: masthead and tiles, then charts, then notes. */
+  var top={};[].forEach.call(wrap.children,function(c){if(c!==charts&&c!==foot)gloss(c,terms,top);});
+  function drawCharts(){var seen={};for(var k in top)seen[k]=1;draw();gloss(charts,terms,seen);return seen;}
+  gloss(foot,terms,drawCharts());
   var last=charts.clientWidth,timer;
-  function check(){if(!charts.clientWidth||charts.clientWidth===last)return;clearTimeout(timer);timer=setTimeout(function(){last=charts.clientWidth;tipHide();charts.style.minHeight=charts.offsetHeight+"px";draw();charts.style.minHeight="";},120);}
+  function check(){if(!charts.clientWidth||charts.clientWidth===last)return;clearTimeout(timer);timer=setTimeout(function(){last=charts.clientWidth;tipHide();charts.style.minHeight=charts.offsetHeight+"px";drawCharts();charts.style.minHeight="";},120);}
   if(window.ResizeObserver)new ResizeObserver(check).observe(charts);else window.addEventListener("resize",check);
 }
 
 function init(host){
   var src=host.getAttribute("data-src"),fb=host.getAttribute("data-fallback");
   host.innerHTML='<p class="rda-cn">Loading the domestic abuse evidence\u2026</p>';
-  loadJSON(src,fb).then(function(d){render(host,d);}).catch(function(){host.innerHTML='<p class="rda-cn">The domestic abuse evidence could not be loaded.</p>';});
+  var gs=host.getAttribute("data-gloss"),gf=host.getAttribute("data-gloss-fallback");
+  var terms=gs?loadJSON(gs,gf||gs).then(glossIndex).catch(function(){return [];}):Promise.resolve([]);
+  Promise.all([loadJSON(src,fb),terms]).then(function(v){render(host,v[0],v[1]);}).catch(function(){host.innerHTML='<p class="rda-cn">The domestic abuse evidence could not be loaded.</p>';});
 }
 function boot(){var ns=document.querySelectorAll(".rcvda-domestic-abuse");for(var i=0;i<ns.length;i++){if(!ns[i].getAttribute("data-init")){ns[i].setAttribute("data-init","1");init(ns[i]);}}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
