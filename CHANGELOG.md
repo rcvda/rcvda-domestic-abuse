@@ -2,6 +2,10 @@
 
 All notable changes to this plugin, most recent first. Format: `## YYYY-MM-DD — vX.Y.Z — description`.
 
+## 2026-12-30 — v0.2.1 — The financial gap in England and Cleveland
+
+- Two charts put a yearly cost on the refuge places between what councils commission and the Council of Europe benchmark: England by who provides them, and Cleveland by borough. RCVDA estimate from Women's Aid's 2019 unit cost, in 2025-26 prices using HM Treasury's GDP deflators.
+
 ## 2026-12-30 — v0.2.0 — Borough charts; how the VCFSE sector is filling the gap; 2026 refuge figure
 
 - New sections: refuge and dispersed bedspaces for the four Cleveland boroughs, 2022-23 to 2025-26, from MHCLG's safe accommodation tables, with the refuge benchmark for each borough's population.
