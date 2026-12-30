@@ -103,9 +103,9 @@ function legend(geos,host){var w=H("div","rda-legend");geos.forEach(function(g){
 function keys(items){var w=H("div","rda-legend");items.forEach(function(k){var it=H("span","rda-lg");it.innerHTML='<span class="rda-sw" style="background:var('+k[1]+')"></span>'+esc(k[0]);w.appendChild(it);});return w;}
 function idx(a){var b=a[0];return a.map(function(v){return v==null||!b?null:Math.round(v/b*1000)/10;});}
 
-/* Glossary rollovers from the shared rcvda-glossary feed (clr.da lens): the first mention of each wired term only.
+/* Glossary rollovers from the shared rcvda-glossary feed (combined clr lens): the first mention of each wired term only.
    Definitions are never written here. Links, sources, keys, charts and the masthead are skipped. */
-var GLOSS_WIRE=["domestic-abuse","marac","safelives","cleveland","csew"],glN=0;
+var GLOSS_WIRE=["domestic-abuse","marac","safelives","cleveland","csew","council-of-europe"],glN=0;
 function glossIndex(g){var by={},list=[];((g&&g.entries)||[]).forEach(function(e){by[e.id]=e;});
   GLOSS_WIRE.forEach(function(id){var e=by[id];if(!e||e.autolink===false)return;var ex=(e.autolink_exclude||[]).map(function(x){return String(x).toLowerCase();});
     [e.term].concat(e.aliases||[]).forEach(function(a){if(!a||ex.indexOf(String(a).toLowerCase())>-1)return;
@@ -211,7 +211,7 @@ function render(host,d,terms){
 
     head("Victim-services provision (North East)");
     var g3=grid();
-    (function(){var host2=panel(g3,"Refuge bed spaces and shortfall against benchmark","Places for a woman, or a woman and her children, in refuges for women, whether or not the council funds them. Counted each May. The dashed line is the Council of Europe benchmark of one space per 10,000 people, worked out from the published shortfall.",keys([["Bed spaces","--rda-ne"],["Benchmark level","--rda-ref"]]),pub("womens_aid_routes","Women's Aid Routes to Support","ons_victim_services"),true);
+    (function(){var host2=panel(g3,"Refuge bed spaces and shortfall against benchmark","Places for a woman, or a woman and her children, in refuges for women, whether or not the council funds them. Counted each May. The dashed line is the Council of Europe benchmark of one space per 10,000 people, worked out from the published shortfall.",keys([["Bed spaces","--rda-ne"],["Benchmark level","--rda-ref"]]),pub("womens_aid_routes","Women's Aid Routes to Support","ons_victim_services")+". Benchmark: "+srcLink("coe_refuge_benchmark",reg),true);
       var vy=vs.map(function(r){return r.year;});
       barLine(host2,{labels:vy,bars:{name:"Bed spaces",color:col(host,"North East"),vals:vs.map(function(r){return r.bedspaces;})},
         line:{name:"Benchmark",continuous:true,color:"var(--rda-ref)",vals:vs.map(function(r){return r.benchmark_required;})},

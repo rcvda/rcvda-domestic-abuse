@@ -2,6 +2,11 @@
 
 All notable changes to this plugin, most recent first. Format: `## YYYY-MM-DD — vX.Y.Z — description`.
 
+## 2026-12-29 — v0.1.6 — Council of Europe glossary rollover and benchmark source
+
+- The refuge benchmark links to its source, paragraph 135 of the Istanbul Convention's explanatory report.
+- Council of Europe has a glossary rollover. The glossary now reads the combined `clr` feed; the five terms already used have the same definitions there.
+
 ## 2026-12-29 — v0.1.5 — Originators named first and linked; refuge definition
 
 - Source lines lead with the body that collects the data (SafeLives, Home Office, Crown Prosecution Service, Women's Aid Routes to Support), linked, then the ONS table it is published in.
