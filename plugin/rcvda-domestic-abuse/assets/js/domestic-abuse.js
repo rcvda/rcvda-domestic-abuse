@@ -20,7 +20,7 @@ function tipShow(host,e,html){var t=tip(host);t.innerHTML=html;t.style.opacity="
 function tipMove(e){if(!TIP)return;var x=e.clientX+14,y=e.clientY+14,w=TIP.offsetWidth,h=TIP.offsetHeight;if(x+w>innerWidth)x=e.clientX-w-14;if(y+h>innerHeight)y=e.clientY-h-14;TIP.style.left=x+"px";TIP.style.top=y+"px";}
 function tipHide(){if(TIP)TIP.style.opacity="0";}
 
-var SERIES_COL={"Cleveland":"--rda-cle","North East":"--rda-ne","England and Wales":"--rda-ew"};
+var SERIES_COL={"Cleveland":"--rda-cle","North East":"--rda-ne","England and Wales":"--rda-ew","England":"--rda-ew"};
 function col(host,geo){return cvar(host,SERIES_COL[geo]||"--rda-ref","#12436D");}
 
 function nice(mn,mx,n){var raw=(mx-mn)/n||1,m=Math.pow(10,Math.floor(Math.log(raw)/Math.LN10)),f=raw/m,st=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*m;return{lo:Math.floor(mn/st)*st,hi:Math.ceil(mx/st)*st,st:st};}
@@ -35,7 +35,7 @@ function every(labels,slot){var need=Math.max.apply(null,labels.map(function(l){
 function lineChart(host,opts){
   var z=size(host),W=z.W,Ht=z.H,pad={l:z.L,r:30,t:14,b:36};
   var labels=opts.labels,ser=opts.series;
-  var all=[];ser.forEach(function(s){s.vals.forEach(function(v){if(v!=null)all.push(v);});});
+  var all=opts.max!=null?[opts.max]:[];ser.forEach(function(s){s.vals.forEach(function(v){if(v!=null)all.push(v);});});
   var mn=Math.min.apply(null,all),mx=Math.max.apply(null,all);
   var nt=nice(0,mx,4);mn=nt.lo;mx=nt.hi;
   var iw=W-pad.l-pad.r,ih=Ht-pad.t-pad.b;
@@ -52,8 +52,8 @@ function lineChart(host,opts){
   ser.forEach(function(se){
     var c=se.color,d="",pts=[];
     se.vals.forEach(function(v,i){if(v==null)return;var x=X(i),y=Y(v);d+=(d?"L":"M")+x.toFixed(1)+" "+y.toFixed(1);pts.push([x,y,i]);});
-    s.appendChild(el("path",{d:d,fill:"none",stroke:c,"stroke-width":se.w||2.5,"stroke-linejoin":"round","stroke-linecap":"round"}));
-    pts.forEach(function(p){s.appendChild(el("circle",{cx:p[0],cy:p[1],r:se.w?2.6:2.2,fill:c}));});
+    s.appendChild(el("path",{d:d,fill:"none",stroke:c,"stroke-width":se.w||2.5,"stroke-linejoin":"round","stroke-linecap":se.dash?"butt":"round","stroke-dasharray":se.dash||"none"}));
+    if(!se.dash)pts.forEach(function(p){s.appendChild(el("circle",{cx:p[0],cy:p[1],r:se.w?2.6:2.2,fill:c}));});
   });
   /* hover columns */
   labels.forEach(function(lb,i){
@@ -99,8 +99,67 @@ function barLine(host,opts){
   host.innerHTML="";host.appendChild(s);
 }
 
+/* Grouped bars: one group per borough in its fixed colour, one bar per year from pale (earliest) to full colour (latest).
+   opts: years[], max, groups:[{label,color,vals[],ref?}], tipRow(i). Every bar carries its value; where the bars are too narrow for that, the first and latest do. */
+var BOR_COL={E06000001:"--rda-har",E06000002:"--rda-mid",E06000003:"--rda-red",E06000004:"--rda-sto"};
+function shade(i,n){return n<2?1:0.35+0.65*i/(n-1);}
+function groupBars(host,opts){
+  var z=size(host),W=z.W,Ht=z.H,pad={l:W<480?30:40,r:6,t:18,b:46},gs=opts.groups,ny=opts.years.length;
+  var nt=nice(0,opts.max,4),hi=nt.hi,iw=W-pad.l-pad.r,ih=Ht-pad.t-pad.b,sw=iw/gs.length,bw=sw*0.8/ny;
+  function Y(v){return pad.t+ih-v/hi*ih;}
+  var s=el("svg",{viewBox:"0 0 "+W+" "+Ht,"class":"rda-chart",preserveAspectRatio:"xMidYMid meet",role:"img","aria-label":opts.aria});
+  function text(x,y,str,at){var t=el("text",{x:x,y:y,"text-anchor":(at&&at.anchor)||"middle","font-size":(at&&at.fs)||13,fill:(at&&at.fill)||"var(--rda-muted)"});t.textContent=str;s.appendChild(t);return t;}
+  for(var g=0;g<=Math.round(hi/nt.st);g++){var yv=nt.st*g,yy=Y(yv);s.appendChild(el("line",{x1:pad.l,y1:yy,x2:W-pad.r,y2:yy,stroke:"var(--rda-line)","stroke-width":1}));text(pad.l-6,yy+4,String(yv),{anchor:"end"});}
+  gs.forEach(function(gr,i){var x0=pad.l+i*sw+sw*0.1,cx=pad.l+(i+0.5)*sw;
+    gr.vals.forEach(function(v,j){if(v==null)return;s.appendChild(el("rect",{x:x0+j*bw+1,y:Y(v),width:bw-2,height:pad.t+ih-Y(v),fill:gr.color,"fill-opacity":shade(j,ny),rx:2}));});
+    if(gr.ref!=null)s.appendChild(el("line",{x1:pad.l+i*sw+sw*0.04,y1:Y(gr.ref),x2:pad.l+(i+1)*sw-sw*0.04,y2:Y(gr.ref),stroke:"var(--rda-ref)","stroke-width":2.5,"stroke-dasharray":"6 3"}));
+    gr.vals.forEach(function(v,j){if(v==null||(String(v).length*7>bw+3&&j&&j<ny-1))return;var y=Y(v)-5;if(gr.ref!=null&&Math.abs(y-4-Y(gr.ref))<9)y=Y(gr.ref)-6;var t=text(x0+(j+0.5)*bw,y,String(v),{fs:12,fill:"var(--rda-ink)"});t.style.fontWeight=j===ny-1?"700":"400";});
+    var two=/^(Redcar &) (Cleveland)$|^(Stockton-)(on-Tees)$/.exec(gr.label),ls=two?[two[1]||two[3],two[2]||two[4]]:[gr.label];
+    ls.forEach(function(l,k){text(cx,pad.t+ih+18+k*15,l);});
+    var hit=el("rect",{x:pad.l+i*sw,y:pad.t,width:sw,height:ih,fill:"transparent"});hit.style.cursor="crosshair";hit.addEventListener("mouseenter",function(e){tipShow(host,e,opts.tipRow(i));});hit.addEventListener("mousemove",tipMove);hit.addEventListener("mouseleave",tipHide);s.appendChild(hit);
+  });
+  host.innerHTML="";host.appendChild(s);
+}
+/* Stacked columns: one column per year, split into named parts. opts: labels[], parts:[{name,color,ink,vals[]}], tipRow(i).
+   A part tall enough for text carries its value. */
+function stackBars(host,opts){
+  var z=size(host),W=z.W,Ht=z.H,pad={l:z.L,r:12,t:14,b:36},n=opts.labels.length;
+  var tot=opts.labels.map(function(l,i){return opts.parts.reduce(function(t,p){return t+(p.vals[i]||0);},0);});
+  var nt=nice(0,Math.max.apply(null,tot),4),hi=nt.hi,iw=W-pad.l-pad.r,ih=Ht-pad.t-pad.b,sw=iw/n,bw=Math.min(sw*0.62,110);
+  var s=el("svg",{viewBox:"0 0 "+W+" "+Ht,"class":"rda-chart",preserveAspectRatio:"xMidYMid meet",role:"img","aria-label":opts.aria});
+  function text(x,y,str,anchor,fs,fill){var t=el("text",{x:x,y:y,"text-anchor":anchor,"font-size":fs,fill:fill});t.textContent=str;s.appendChild(t);}
+  function Y(v){return pad.t+ih-v/hi*ih;}
+  for(var g=0;g<=Math.round(hi/nt.st);g++){var yv=nt.st*g;s.appendChild(el("line",{x1:pad.l,y1:Y(yv),x2:W-pad.r,y2:Y(yv),stroke:"var(--rda-line)","stroke-width":1}));text(pad.l-6,Y(yv)+4,commas(yv),"end",13,"var(--rda-muted)");}
+  opts.labels.forEach(function(lb,i){var cx=pad.l+(i+0.5)*sw,b=0;
+    opts.parts.forEach(function(p){var v=p.vals[i]||0;if(!v)return;var y1=Y(b+v),h=Y(b)-y1;b+=v;
+      s.appendChild(el("rect",{x:cx-bw/2,y:y1+0.75,width:bw,height:Math.max(0.5,h-1.5),fill:p.color}));
+      if(h>=11)text(cx,y1+h/2+4,commas(v),"middle",12,p.ink);});
+    text(cx,Ht-10,lb,"middle",13,"var(--rda-muted)");
+    var hit=el("rect",{x:pad.l+i*sw,y:pad.t,width:sw,height:ih,fill:"transparent"});hit.style.cursor="crosshair";hit.addEventListener("mouseenter",function(e){tipShow(host,e,opts.tipRow(i));});hit.addEventListener("mousemove",tipMove);hit.addEventListener("mouseleave",tipHide);s.appendChild(hit);});
+  host.innerHTML="";host.appendChild(s);
+}
+/* Horizontal bars, one per row, split into parts on one shared scale. opts: rows:[{label,right,parts:[{v,color,hatch}]}], max,
+   fill (share the usual chart height between the rows), aria, tipRow(i). The row's own value sits at the right, above its bar. */
+var HATCH=0;
+function hBars(host,opts){
+  var z=size(host),W=z.W,n=opts.rows.length,rh=opts.fill?Math.max(50,Math.floor(z.H/n)):56,Ht=n*rh,bh=Math.min(26,rh-28);
+  var s=el("svg",{viewBox:"0 0 "+W+" "+Ht,"class":"rda-chart",preserveAspectRatio:"xMidYMid meet",role:"img","aria-label":opts.aria}),id="rda-hatch-"+(++HATCH);
+  var pt=el("pattern",{id:id,width:7,height:7,patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"});pt.appendChild(el("rect",{width:2.5,height:7,fill:"var(--rda-ref)","fill-opacity":0.55}));s.appendChild(pt);
+  opts.rows.forEach(function(r,i){var y=i*rh+Math.max(0,(rh-bh-20)/2),x=0;
+    function text(px,str,anchor,bold){var t=el("text",{x:px,y:y+12,"text-anchor":anchor,"font-size":13,fill:"var(--rda-ink)"});if(bold)t.style.fontWeight="700";t.textContent=str;s.appendChild(t);}
+    text(0,r.label,"start");text(W,r.right,"end",true);
+    r.parts.forEach(function(p){if(!p.v)return;var w=p.v/opts.max*W,q={x:x+0.5,y:y+20,width:Math.max(1.5,w-1.5),height:bh,fill:p.hatch?"url(#"+id+")":p.color};x+=w;var b=el("rect",q);if(p.hatch){b.style.stroke="var(--rda-ref)";b.setAttribute("stroke-width",1);}s.appendChild(b);});
+    var hit=el("rect",{x:0,y:i*rh,width:W,height:rh,fill:"transparent"});hit.style.cursor="crosshair";hit.addEventListener("mouseenter",function(e){tipShow(host,e,opts.tipRow(i));});hit.addEventListener("mousemove",tipMove);hit.addEventListener("mouseleave",tipHide);s.appendChild(hit);});
+  host.innerHTML="";host.appendChild(s);
+}
+/* Legend for area lines, with an optional dashed reference level. */
+function lineKeys(names,host,ref){var w=legend(names,host);if(ref){var it=H("span","rda-lg");it.innerHTML='<span class="rda-dash"></span>'+esc(ref);w.appendChild(it);}return w;}
+function f2(v){return v.toFixed(2);}
+function yearKeys(years,ref){var w=H("div","rda-legend");years.forEach(function(y,i){var it=H("span","rda-lg");it.innerHTML='<span class="rda-sw" style="background:var(--rda-ref);opacity:'+shade(i,years.length)+'"></span>'+esc(y);w.appendChild(it);});
+  if(ref){var it=H("span","rda-lg");it.innerHTML='<span class="rda-dash"></span>'+esc(ref);w.appendChild(it);}return w;}
+
 function legend(geos,host){var w=H("div","rda-legend");geos.forEach(function(g){var it=H("span","rda-lg");it.innerHTML='<span class="rda-sw" style="background:'+col(host,g)+'"></span>'+esc(g);w.appendChild(it);});return w;}
-function keys(items){var w=H("div","rda-legend");items.forEach(function(k){var it=H("span","rda-lg");it.innerHTML='<span class="rda-sw" style="background:var('+k[1]+')"></span>'+esc(k[0]);w.appendChild(it);});return w;}
+function keys(items){var w=H("div","rda-legend");items.forEach(function(k){var it=H("span","rda-lg");it.innerHTML='<span class="rda-sw'+(k[1]==="hatch"?' rda-hatch"':'" style="background:var('+k[1]+')"')+'></span>'+esc(k[0]);w.appendChild(it);});return w;}
 function idx(a){var b=a[0];return a.map(function(v){return v==null||!b?null:Math.round(v/b*1000)/10;});}
 
 /* Glossary rollovers from the shared rcvda-glossary feed (combined clr lens): the first mention of each wired term only.
@@ -166,7 +225,7 @@ function render(host,d,terms){
     return credit("safelives_marac","SafeLives MARAC data",reg)+", published in "+out.filter(function(o){return o.k!=="safelives_marac";}).map(function(o){return srcLink(o.k,reg)+yrs(o);}).join(" and ")+
       out.filter(function(o){return o.k==="safelives_marac";}).map(function(o){return "; direct from SafeLives"+yrs(o);}).join("");}
   function grid(){var g=H("div","rda-grid");charts.appendChild(g);return g;}
-  function head(t){charts.appendChild(H("h3","rda-h2",esc(t)));}
+  function head(t,note){charts.appendChild(H("h3","rda-h2",esc(t)));if(note)charts.appendChild(H("p","rda-cn rda-note",esc(note)));}
 
   function draw(){
     charts.innerHTML="";
@@ -209,15 +268,97 @@ function render(host,d,terms){
           return "<b>YE Mar "+esc(cyears[i])+"</b><br>Recorded crimes: "+commas(crimes[i])+"<br>"+(pr?"CPS prosecutions: "+commas(pr.prosecutions)+"<br>Convictions: "+commas(pr.convictions)+" ("+pr.conviction_pct+"%)":"");}});
     })();
 
-    head("Victim-services provision (North East)");
+    var sa=d.themes.safe_accommodation;
+    if(sa){
+      head("Statutory Refuge provision: Cleveland, the North East and England",sa.duty_note);
+      var gR=grid();
+      head("Statutory Dispersed accommodation: Cleveland, the North East and England",sa.duty_note);
+      var gD=grid();
+      if(sa.comparators){var cs=sa.comparators,m1=sa.years.length-1;
+        var rate=function(c,k,i){return c[k][i]/c.population[i]*10000;};
+        var rmax=Math.max.apply(null,[1].concat(cs.map(function(c){return Math.max.apply(null,sa.years.map(function(y,i){return Math.max(rate(c,"refuge",i),rate(c,"dispersed",i));}));})));
+        [["refuge","Statutory Refuge bedspaces per 10,000 people","Refuge places commissioned by councils, for every 10,000 people.",true],["dispersed","Statutory Dispersed bedspaces per 10,000 people","Self-contained homes with refuge-level support, as reported by councils, for every 10,000 people.",false]].forEach(function(q){var k=q[0];
+          var hc=panel(k==="refuge"?gR:gD,q[1],q[2]+" In "+sa.years[m1]+": "+cs.map(function(c){return c.name+" "+f2(rate(c,k,m1));}).join(", ")+"."+(q[3]?" The dashed line is the Council of Europe benchmark of one.":""),lineKeys(cs.map(function(c){return c.name;}),host,q[3]?"Benchmark":""),srcLink(sa.source,reg)+(q[3]?". Benchmark: "+srcLink("coe_refuge_benchmark",reg):""));
+          lineChart(hc,{labels:sa.years,max:rmax,series:(q[3]?[{name:"Benchmark",color:"var(--rda-ref)",w:2,dash:"6 4",vals:sa.years.map(function(){return 1;})}]:[]).concat(cs.map(function(c){return {name:c.name,color:col(host,c.name),w:c.name==="Cleveland"?3.4:2.4,vals:sa.years.map(function(y,i){return rate(c,k,i);})};})),yfmt:function(x){return x.toFixed(1);},aria:q[1]+": Cleveland, North East and England",
+            tipRow:function(i){return "<b>"+esc(sa.years[i])+"</b>"+cs.map(function(c){return "<br>"+esc(c.name)+": "+f2(rate(c,k,i))+" \u2014 "+commas(c[k][i])+" bedspaces, "+commas(c.population[i])+" people";}).join("");}});});}
+      var bs=sa.boroughs,n=sa.years.length-1,ly=sa.years[n];
+      var sum=function(k,i){return bs.reduce(function(t,b){return t+(i==null?b[k]:b[k][i]);},0);};
+      var top=Math.max.apply(null,bs.map(function(b){return Math.max.apply(null,b.refuge.concat(b.dispersed,b.benchmark_required));}));
+      var tipB=function(b,k,extra){return "<b>"+esc(b.name)+"</b>"+sa.years.map(function(y,i){return "<br>"+esc(y)+": "+commas(b[k][i])+" bedspaces";}).join("")+(extra||"");};
+      (function(){var need=sum("population")/10000;
+        var host2=panel(gR,"Statutory Refuge bedspaces by borough","Refuge places commissioned by each council, each for one victim and their children. Cleveland had "+sum("refuge",n)+" in "+ly+", against a benchmark of about "+Math.round(need)+". Middlesbrough's fall after 2022-23 is as published; the tables give no reason.",yearKeys(sa.years,"Benchmark for population"),srcLink(sa.source,reg)+". Benchmark: "+srcLink("coe_refuge_benchmark",reg));
+        groupBars(host2,{years:sa.years,max:top,groups:bs.map(function(b){return {label:b.name,color:"var("+BOR_COL[b.gss]+")",vals:b.refuge,ref:b.benchmark_required};}),aria:"Statutory Refuge bedspaces by Cleveland borough, "+sa.years[0]+" to "+ly+", against the benchmark",
+          tipRow:function(i){var b=bs[i],v=b.refuge[n],q=b.benchmark_required,df=Math.round(Math.abs(q-v)/q*100);return tipB(b,"refuge","<br>Benchmark: about "+Math.round(q)+" for "+commas(b.population)+" people<br>"+ly+": "+df+"% "+(v<q?"short of":"above")+" it");}});
+      })();
+      (function(){
+        var host2=panel(gD,"Statutory Dispersed bedspaces by borough","Self-contained homes with refuge-level support, for people who cannot stay in a shared refuge. Cleveland had "+sum("dispersed",n)+" in "+ly+", up from "+sum("dispersed",0)+" in "+sa.years[0]+".",yearKeys(sa.years),srcLink(sa.source,reg));
+        groupBars(host2,{years:sa.years,max:top,groups:bs.map(function(b){return {label:b.name,color:"var("+BOR_COL[b.gss]+")",vals:b.dispersed};}),aria:"Statutory Dispersed bedspaces by Cleveland borough, "+sa.years[0]+" to "+ly,
+          tipRow:function(i){return tipB(bs[i],"dispersed");}});
+      })();
+    }
+
+    head("All refuges for women: North East and England (Women's Aid)");
     var g3=grid();
-    (function(){var host2=panel(g3,"Refuge bed spaces and shortfall against benchmark","Places for a woman, or a woman and her children, in refuges for women, whether or not the council funds them. Counted each May. The dashed line is the Council of Europe benchmark of one space per 10,000 people, worked out from the published shortfall.",keys([["Bed spaces","--rda-ne"],["Benchmark level","--rda-ref"]]),pub("womens_aid_routes","Women's Aid Routes to Support","ons_victim_services")+". Benchmark: "+srcLink("coe_refuge_benchmark",reg),true);
+    (function(){
+      var own=vs.filter(function(r){return r.source==="womens_aid_routes";}),ons=vs.filter(function(r){return r.source!=="womens_aid_routes";});
+      var src=pub("womens_aid_routes","Women's Aid Routes to Support","ons_victim_services")+(own.length?" ("+ons[0].year+" to "+ons[ons.length-1].year+"); direct from Women's Aid ("+own.map(function(r){return r.year;}).join(", ")+")":"");
+      var host2=panel(g3,"North East refuge bed spaces against benchmark","Places for a woman, or a woman and her children, in refuges for women, whether or not the council funds them. Women's Aid publishes no figure for Cleveland. Counted each May. The dashed line is the Council of Europe benchmark of one space per 10,000 people, worked out from the published shortfall.",keys([["Bed spaces","--rda-ne"],["Benchmark level","--rda-ref"]]),src+". Benchmark: "+srcLink("coe_refuge_benchmark",reg));
       var vy=vs.map(function(r){return r.year;});
       barLine(host2,{labels:vy,bars:{name:"Bed spaces",color:col(host,"North East"),vals:vs.map(function(r){return r.bedspaces;})},
         line:{name:"Benchmark",continuous:true,color:"var(--rda-ref)",vals:vs.map(function(r){return r.benchmark_required;})},
-        aria:"North East refuge bed spaces and shortfall",
-        tipRow:function(i){var r=vs[i];return "<b>"+esc(r.year)+"</b><br>"+commas(r.bedspaces)+" bed spaces<br>"+r.shortfall_pct+"% short of the benchmark (about "+commas(r.benchmark_required)+" spaces)";}});
+        aria:"North East refuge bed spaces against the benchmark",
+        tipRow:function(i){var r=vs[i],over=r.shortfall_pct<0;return "<b>"+esc(r.year)+"</b><br>"+commas(r.bedspaces)+" bed spaces<br>"+Math.abs(r.shortfall_pct)+"% "+(over?"above":"short of")+" the benchmark (about "+commas(r.benchmark_required)+" spaces)";}});
+      var en=d.themes.victim_services.series["England"];
+      if(en){var A=[["North East",vs],["England",en]],last=vs.length-1,rt=function(r){return r.bedspaces/r.benchmark_required;};
+        var h3=panel(g3,"Refuge bed spaces per 10,000 people","The same count for the North East and for England, for every 10,000 people. In "+vy[last]+": "+A.map(function(a){return a[0]+" "+f2(rt(a[1][last]));}).join(", ")+". The dashed line is the Council of Europe benchmark of one.",lineKeys(["North East","England"],host,"Benchmark"),src+". Benchmark: "+srcLink("coe_refuge_benchmark",reg));
+        lineChart(h3,{labels:vy,series:[{name:"Benchmark",color:"var(--rda-ref)",w:2,dash:"6 4",vals:vy.map(function(){return 1;})}].concat(A.map(function(a){return {name:a[0],color:col(host,a[0]),w:a[0]==="North East"?3.4:2.4,vals:a[1].map(rt)};})),yfmt:function(x){return x.toFixed(1);},aria:"Refuge bed spaces per 10,000 people, North East and England, against the benchmark",
+          tipRow:function(i){return "<b>"+esc(vy[i])+"</b>"+A.map(function(a){var r=a[1][i];return "<br>"+esc(a[0])+": "+f2(rt(r))+" \u2014 "+commas(r.bedspaces)+" bed spaces against a benchmark of "+commas(r.benchmark_required);}).join("");}});}
     })();
+
+    var rcm=d.themes.refuge_commissioning;
+    if(rcm){
+      var gs=grid(),CP=[["statutory","Statutory","--rda-duo-a","--rda-on-a"],["partly","Partly statutory","--rda-part","--rda-on-b"],["non_statutory","Non-statutory","--rda-duo-b","--rda-on-b"],["other","Other","--rda-ew","--rda-on-a"],["no_data","Not known","--rda-nk","--rda-on-b"]];
+      var split=function(rows,title,note,unit,aria){
+        var ps=CP.filter(function(p){return rows.some(function(r){return r[p[0]];});}),run=[];
+        rows.forEach(function(r){var l=run[run.length-1];if(l&&l.k===r.source)l.b=r.year;else run.push({k:r.source,a:r.year,b:r.year});});
+        var h=panel(gs,title,note,keys(ps.map(function(p){return [p[1],p[2]];})),run.reverse().map(function(o){return srcLink(o.k,reg)+" ("+(o.a===o.b?o.a:o.a+" to "+o.b)+")";}).join("; "));
+        stackBars(h,{labels:rows.map(function(r){return r.year;}),parts:ps.map(function(p){return {name:p[1],color:"var("+p[2]+")",ink:"var("+p[3]+")",vals:rows.map(function(r){return r[p[0]];})};}),aria:aria,
+          tipRow:function(i){var r=rows[i];return "<b>"+esc(r.year)+"</b>"+ps.map(function(p){return "<br>"+esc(p[1])+": "+commas(r[p[0]])+" ("+(r[p[0]]/r.total*100).toFixed(1)+"%)";}).join("")+"<br>Total: "+commas(r.total)+" "+unit;}});};
+      var ns=rcm.north_east_services,nl=ns[ns.length-1],es=rcm.england_bedspaces,elr=es[es.length-1];
+      split(ns,"North East refuges: Statutory and Non-statutory","The number of refuges, not bed spaces: Women's Aid does not publish a regional split of bed spaces. In "+nl.year+", "+nl.statutory+" of "+nl.total+" were statutory, "+nl.partly+" partly and "+nl.non_statutory+" non-statutory. Statutory means the council commissions every place, by contract or grant.","refuges","North East refuges by council commissioning");
+      split(es,"England refuge bed spaces: Statutory and Non-statutory","In "+elr.year+", "+commas(elr.statutory)+" of "+commas(elr.total)+" bed spaces were commissioned by a council and "+commas(elr.non_statutory)+" were not. Women's Aid could not establish the position for "+commas(elr.no_data)+".","bed spaces","England refuge bed spaces by council commissioning");
+    }
+    var vp=d.themes.vcfse_provision;
+    if(vp){
+      head(vp.title,vp.note);
+      var g5=grid(),g6=grid(),g7=grid(),A2="--rda-duo-a",B2="--rda-duo-b",C2="--rda-part",N2="--rda-nk",V=function(c){return "var("+c+")";};
+      (function(){var e=vp.england_benchmark,q=[["Commissioned by councils",e.commissioned,A2],["Not commissioned by councils",e.not_commissioned,B2],["Other or not known",e.other_or_not_known,N2],["Still missing",e.missing,"hatch"]];
+        var pc=function(v){return Math.round(v/e.benchmark*100)+"%";};
+        var h=panel(g5,"England's refuge bed spaces against the benchmark","The Council of Europe benchmark is one family place in a specialist women's shelter for every 10,000 people, about "+commas(e.benchmark)+" for England. Only refuge is counted, because the benchmark is for shelters. Without the "+commas(e.not_commissioned)+" places that councils do not commission, the shortfall would rise from "+e.shortfall_pct+"% to "+e.shortfall_without_non_commissioned_pct+"%. Services running on "+e.as_at+".",
+          keys(q.map(function(k){return [k[0]+": "+commas(k[1])+" ("+pc(k[1])+")",k[2]];})),srcLink(e.source,reg)+". Benchmark: "+srcLink("coe_refuge_benchmark",reg),true);
+        hBars(h,{rows:[{label:"England",right:"Benchmark: "+commas(e.benchmark),parts:q.map(function(k){return {v:k[1],color:V(k[2]),hatch:k[2]==="hatch"};})}],max:e.benchmark,aria:"England refuge bed spaces against the benchmark of "+commas(e.benchmark)+": "+q.map(function(k){return k[0]+" "+commas(k[1]);}).join(", "),
+          tipRow:function(){return "<b>England, "+esc(e.as_at)+"</b>"+q.map(function(k){return "<br>"+k[0]+": "+commas(k[1])+" ("+pc(k[1])+")";}).join("");}});
+      })();
+      (function(){var c=vp.council_funding_cover,q=[["All","all",A2],["Part","part",C2],["None","none",B2],["No answer","no_answer",N2]];
+        var h=panel(g6,"Does council funding cover the cost of refuge?",c.respondents+" organisations in England with council funding for refuge, "+c.year+". The figure on each bar is how many had all of that cost met.",keys(q.map(function(k){return [k[0],k[2]];})),srcLink(c.source,reg)+", "+esc(c.table));
+        hBars(h,{fill:true,max:c.respondents,rows:c.rows.map(function(r){return {label:r.cost,right:r.all+" of "+c.respondents+" ("+Math.round(r.all/c.respondents*100)+"%)",parts:q.map(function(k){return {v:r[k[1]],color:V(k[2])};})};}),aria:"How far council funding covers refuge costs: "+c.rows.map(function(r){return r.cost+", all met for "+r.all+" of "+c.respondents;}).join("; "),
+          tipRow:function(i){var r=c.rows[i];return "<b>"+esc(r.cost)+"</b>"+q.map(function(k){return "<br>"+k[0]+": "+r[k[1]]+" ("+(r[k[1]]/c.respondents*100).toFixed(1)+"%)";}).join("");}});
+      })();
+      (function(){var w=vp.service_providers,lab=function(r){return (r.count?r.count+" services, ":"")+r.pct.toFixed(1)+"%";};
+        var h=panel(g6,"Who runs domestic abuse services?","All services listed in England, not only refuges, on "+w.as_at+". Specialist providers are set up only to deliver domestic abuse services. The source gives a count for councils only.",keys([["Share of listed services",A2]]),srcLink(w.source,reg));
+        hBars(h,{fill:true,max:100,rows:w.rows.map(function(r){return {label:r.type,right:lab(r),parts:[{v:r.pct,color:V(A2)}]};}),aria:"Who runs domestic abuse services in England: "+w.rows.map(function(r){return r.type+" "+r.pct+"%";}).join(", "),
+          tipRow:function(i){var r=w.rows[i];return "<b>"+esc(r.type)+"</b><br>"+lab(r);}});
+      })();
+      (function(){var p=vp.council_payments,u=vp.unable_capacity,nm={};u.boroughs.forEach(function(b){nm[b.gss]=b.name;});
+        var tot=function(r){return r.paid.reduce(function(a,b){return a+b;},0);},gbp=function(v){return "\u00a3"+commas(Math.round(v));};
+        var h=panel(g7,"What Cleveland's councils paid domestic abuse providers, "+p.year,"Published payments, mostly over \u00a3500, for everything these organisations supplied, not only refuge. Some are for other work, such as homelessness support. Halo Project includes Tees Valley Inclusion Project CIC. Not every provider is shown.",keys(p.boroughs.map(function(g){return [nm[g],BOR_COL[g]];})),p.sources.map(function(k){return srcLink(k,reg);}).join("; ")+". RCVDA analysis");
+        hBars(h,{fill:true,max:Math.max.apply(null,p.rows.map(tot)),rows:p.rows.map(function(r){return {label:r.provider,right:gbp(tot(r)),parts:r.paid.map(function(v,i){return {v:v,color:V(BOR_COL[p.boroughs[i]])};})};}),aria:"Council payments to domestic abuse providers, "+p.year+": "+p.rows.map(function(r){return r.provider+" "+gbp(tot(r));}).join(", "),
+          tipRow:function(i){var r=p.rows[i];return "<b>"+esc(r.provider)+"</b>"+r.paid.map(function(v,j){return v?"<br>"+esc(nm[p.boroughs[j]])+": "+gbp(v):"";}).join("")+"<br>Total: "+gbp(tot(r));}});
+        var h2=panel(g7,"Times a household could not be supported because services were full","Each time counts, so a household can appear more than once, and in more than one council's figures. The boroughs are not added together for that reason.",yearKeys(u.years),srcLink(u.source,reg));
+        groupBars(h2,{years:u.years,max:Math.max.apply(null,u.boroughs.map(function(b){return Math.max.apply(null,b.instances);})),groups:u.boroughs.map(function(b){return {label:b.name,color:V(BOR_COL[b.gss]),vals:b.instances};}),aria:"Times a household could not be supported because services were full, by Cleveland borough, "+u.years[0]+" to "+u.years[u.years.length-1],
+          tipRow:function(i){var b=u.boroughs[i];return "<b>"+esc(b.name)+"</b>"+u.years.map(function(y,j){return "<br>"+esc(y)+": "+commas(b.instances[j])+" times";}).join("");}});
+      })();
+    }
   }
   /* Page order decides which mention is first: masthead and tiles, then charts, then notes. */
   var top={};[].forEach.call(wrap.children,function(c){if(c!==charts&&c!==foot)gloss(c,terms,top);});

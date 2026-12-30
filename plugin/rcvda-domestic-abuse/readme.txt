@@ -2,7 +2,7 @@
 Contributors: RCVDA
 Requires at least: 6.0
 Tested up to: 6.6
-Stable tag: 0.1.6
+Stable tag: 0.2.0
 License: MIT
 
 The Cleveland Domestic Abuse evidence dashboard — MARAC caseload, police-recorded crime, the criminal justice response and victim-services provision, Cleveland against the North East and England & Wales, over time.
@@ -31,7 +31,7 @@ not a measure of prevalence.
 == Sources ==
 SafeLives MARAC national dataset; ONS Domestic abuse prevalence and victim characteristics, Domestic
 abuse and the criminal justice system, and Domestic abuse victim services (Appendix tables). ONS data
-under OGL v3.0. MARAC figures are ONS (OGL v3.0, from SafeLives MARAC data) for 2017-18 to 2024-25 and SafeLives for 2025-26; the MIT licence does not cover third-party source figures.
+under OGL v3.0. MARAC figures are ONS (OGL v3.0, from SafeLives MARAC data) for 2017-18 to 2024-25 and SafeLives for 2025-26; refuge figures are ONS (OGL v3.0) to 2025 and Women's Aid for 2026; MHCLG data under OGL v3.0; the MIT licence does not cover third-party source figures.
 
 == Changelog ==
 See CHANGELOG.md in the repository.

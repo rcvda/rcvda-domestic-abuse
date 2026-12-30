@@ -1,7 +1,8 @@
 /* RCVDA Domestic Abuse dashboard. Consumes the rcvda-base theme tokens and follows the site's own theme switch.
    Area colours: North East = the fixed DESIGN.md region colour (rust); England & Wales = neutral benchmark grey;
    Cleveland (police force area) has no fixed colour in DESIGN.md, so it takes brand Medium Blue.
-   Non-area series (crimes / prosecutions) use the Analysis Function duo. Never mix the two scales in one chart. */
+   Non-area series (crimes / prosecutions) use the Analysis Function duo. Never mix the two scales in one chart.
+   Boroughs = the fixed DESIGN.md borough colours, from the rcvda-core tokens. */
 .rcvda-domestic-abuse{
   --rda-ink: var(--wp--preset--color--contrast, #0e1f40);
   --rda-muted: var(--wp--preset--color--muted, #51607A);
@@ -16,6 +17,14 @@
   --rda-ref: #4D4D4D;
   --rda-duo-a: #12436D;
   --rda-duo-b: #F46A25;
+  --rda-part: #28A197;
+  --rda-nk: #BFBFBF;
+  --rda-on-a: #ffffff;
+  --rda-on-b: #0e1f40;
+  --rda-har: var(--la-hartlepool, #248000);
+  --rda-mid: var(--la-middlesbrough, #EF8A00);
+  --rda-red: var(--la-redcar-cleveland, #217887);
+  --rda-sto: var(--la-stockton, #1D8AD7);
   font-family: inherit;
   color: var(--rda-ink);
 }
@@ -33,6 +42,14 @@ html[data-theme="dark"] .rcvda-domestic-abuse{
   --rda-ref: #C8CED6;
   --rda-duo-a: #6BA8D9;
   --rda-duo-b: #F5894F;
+  --rda-part: #39C2B0;
+  --rda-nk: #7C8798;
+  --rda-on-a: #0a1322;
+  --rda-on-b: #0a1322;
+  --rda-har: #5AAE3A;
+  --rda-mid: #F2A133;
+  --rda-red: #4FA3B2;
+  --rda-sto: #5AAEE6;
 }
 @media (prefers-color-scheme:dark){
 html:not([data-theme]) .rcvda-domestic-abuse{
@@ -49,6 +66,14 @@ html:not([data-theme]) .rcvda-domestic-abuse{
   --rda-ref: #C8CED6;
   --rda-duo-a: #6BA8D9;
   --rda-duo-b: #F5894F;
+  --rda-part: #39C2B0;
+  --rda-nk: #7C8798;
+  --rda-on-a: #0a1322;
+  --rda-on-b: #0a1322;
+  --rda-har: #5AAE3A;
+  --rda-mid: #F2A133;
+  --rda-red: #4FA3B2;
+  --rda-sto: #5AAEE6;
 }
 }
 .rcvda-domestic-abuse .rda-h1{font-size:1.9rem;font-weight:700;margin:0 0 .15em;letter-spacing:-.01em}
@@ -72,6 +97,9 @@ html:not([data-theme]) .rcvda-domestic-abuse{
 @supports (grid-template-rows:subgrid){.rcvda-domestic-abuse .rda-panel{display:grid;grid-template-columns:minmax(0,1fr);grid-row:span 5;grid-template-rows:subgrid;row-gap:0}.rcvda-domestic-abuse .rda-chart-host{margin-top:0}}
 .rcvda-domestic-abuse .rda-lg{display:inline-flex;align-items:center;gap:.35em}
 .rcvda-domestic-abuse .rda-sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.rcvda-domestic-abuse .rda-sw.rda-hatch{border:1px solid var(--rda-ref);background:repeating-linear-gradient(45deg,var(--rda-ref) 0 1.5px,transparent 1.5px 4px)}
+.rcvda-domestic-abuse .rda-note{max-width:75ch;margin:0 0 .9em}
+.rcvda-domestic-abuse .rda-dash{width:18px;border-top:2.5px dashed var(--rda-ref);display:inline-block}
 .rcvda-domestic-abuse .rda-chart{width:100%;height:auto;display:block}
 .rcvda-domestic-abuse .rda-h2{font-size:1.2rem;font-weight:700;margin:1.2em 0 .2em}
 .rcvda-domestic-abuse .rda-points{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem;margin:.4em 0 .2em}

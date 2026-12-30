@@ -2,6 +2,17 @@
 
 All notable changes to this plugin, most recent first. Format: `## YYYY-MM-DD — vX.Y.Z — description`.
 
+## 2026-12-30 — v0.2.0 — Borough charts; how the VCFSE sector is filling the gap; 2026 refuge figure
+
+- New sections: refuge and dispersed bedspaces for the four Cleveland boroughs, 2022-23 to 2025-26, from MHCLG's safe accommodation tables, with the refuge benchmark for each borough's population.
+- Cleveland compared with the North East and England: refuge and dispersed bedspaces per 10,000 people, from the same tables, with the counts and populations in the tooltips.
+- North East refuge spaces compared with England, 2010 to 2026.
+- All refuges split into statutory and non-statutory, from Women's Aid's Annual Audits: North East refuges (2023-24 and 2024-25) and England bed spaces (2020-21 to 2024-25).
+- New section, "How the VCFSE sector is filling the gap": England's refuge bed spaces against the benchmark by whether a council commissions them, how far council funding covers refuge costs, who runs services, council payments to providers in Cleveland (2025-26), and the times a household could not be supported because services were full.
+- A line under both statutory headings says what the councils' figures cover.
+- The North East refuge chart runs to 2026, taken directly from Women's Aid Routes to Support. Its title and tooltips no longer assume a shortfall.
+- Footer: the licence line covers the new sources, and the notes say the Women's Aid data are not official statistics and the borough data are management information.
+
 ## 2026-12-29 — v0.1.6 — Council of Europe glossary rollover and benchmark source
 
 - The refuge benchmark links to its source, paragraph 135 of the Istanbul Convention's explanatory report.
